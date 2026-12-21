@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TurnoPixel · Lienzo de Íconos PWA / Android</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --border: #334155;
+    --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --gold: #fbbf24; --green: #22c55e;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 1.45rem; }
+  .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+  a.back { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.9rem; border: 1px solid var(--border); padding: 8px 14px; border-radius: 10px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+  .drop {
+    border: 2px dashed var(--accent); border-radius: 14px; padding: 24px; text-align: center;
+    background: rgba(56,189,248,0.06); cursor: pointer; transition: 0.15s;
+  }
+  .drop:hover { background: rgba(56,189,248,0.14); }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 14px; }
+  label { font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 6px; }
+  input[type="range"], input[type="color"] { width: 100%; }
+  .row-checks { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 12px; font-size: 0.9rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .preview-box { background: #0b1120; border: 1px solid var(--border); border-radius: 14px; padding: 14px; text-align: center; }
+  canvas { max-width: 100%; height: auto; border-radius: 10px; image-rendering: auto; background: #0f172a; }
+  .circle canvas { border-radius: 50%; border: 2px dashed var(--gold); }
+  .btn {
+    background: var(--accent); color: #082f49; border: none; font-weight: 700; padding: 9px 14px;
+    border-radius: 10px; cursor: pointer; margin-top: 10px; font-size: 0.86rem; width: 100%;
+  }
+  .btn.alt { background: var(--gold); color: #451a03; }
+  .btn.ok { background: var(--green); color: #052e16; }
+  .hint { font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🎨 Lienzo de Íconos TurnoPixel</h1>
+      <div class="sub">Convierte cualquiera de tus imágenes pixel-art en todos los íconos PNG exactos para <code>./icons/</code> en GitHub Pages / Android PWA / PWABuilder.</div>
+    </div>
+    <a class="back" href="./index.html">← Volver a TurnoPixel</a>
+  </header>
+
+  <div class="card">
+    <div class="drop" id="dropzone">
+      <strong>Sube o arrastra aquí tu imagen cuadrada (1:1)</strong>
+      <div class="hint">O deja vacío para usar el arte pixel-art ya incluido en <code>./icons/icon-512.png</code></div>
+      <input type="file" id="fileInput" accept="image/*" style="display:none" />
+    </div>
+    <div class="controls">
+      <div>
+        <label>Zoom del ícono Maskable (zona segura Android): <strong id="zoomVal">72%</strong></label>
+        <input type="range" id="maskZoom" min="50" max="100" value="72" />
+      </div>
+      <div>
+        <label>Color de fondo Maskable:</label>
+        <input type="color" id="bgColor" value="#0f172a" />
+      </div>
+      <div>
+        <label>Calidad de escalado:</label>
+        <select id="interp" style="width:100%;padding:8px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #334155;">
+          <option value="pixelated">Pixel Art nítido (Nearest)</option>
+          <option value="smooth" selected>Suave (Alta resolución / IA)</option>
+        </select>
+      </div>
+    </div>
+    <div class="row-checks">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;color:#fff;"><input type="checkbox" id="showGuide" checked /> Mostrar guía circular en Maskable (solo vista previa, no se descarga)</label>
+      <button class="btn ok" style="width:auto;margin:0;" id="downloadAllBtn">⬇ Descargar todos los PNG</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="preview-box">
+      <div><strong>icon-512.png</strong> (Principal)</div>
+      <canvas id="c512" width="512" height="512" style="width:160px;height:160px;margin-top:10px;"></canvas>
+      <button class="btn" data-dl="c512" data-name="icon-512.png">Descargar 512×512</button>
+    </div>
+    <div class="preview-box">
+      <div><strong>icon-192.png</strong> (Android)</div>
+      <canvas id="c192" width="192" height="192" style="width:140px;height:140px;margin-top:10px;"></canvas>
+      <button class="btn" data-dl="c192" data-name="icon-192.png">Descargar 192×192</button>
+    </div>
+    <div class="preview-box circle">
+      <div><strong>icon-maskable-512.png</strong> (Zona segura)</div>
+      <canvas id="cmask" width="512" height="512" style="width:160px;height:160px;margin-top:10px;"></canvas>
+      <button class="btn alt" data-dl="cmask_clean" data-name="icon-maskable-512.png">Descargar Maskable 512</button>
+    </div>
+    <div class="preview-box">
+      <div><strong>apple-touch-icon-180.png</strong></div>
+      <canvas id="c180" width="180" height="180" style="width:120px;height:120px;margin-top:10px;"></canvas>
+      <button class="btn" data-dl="c180" data-name="apple-touch-icon-180.png">Descargar 180×180</button>
+    </div>
+    <div class="preview-box">
+      <div><strong>favicon-64.png</strong></div>
+      <canvas id="c64" width="64" height="64" style="width:84px;height:84px;margin-top:10px;image-rendering:pixelated;"></canvas>
+      <button class="btn" data-dl="c64" data-name="favicon-64.png">Descargar 64×64</button>
+    </div>
+    <div class="preview-box">
+      <div><strong>favicon-32.png</strong></div>
+      <canvas id="c32" width="32" height="32" style="width:64px;height:64px;margin-top:10px;image-rendering:pixelated;"></canvas>
+      <button class="btn" data-dl="c32" data-name="favicon-32.png">Descargar 32×32</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="cmask_clean" width="512" height="512" style="display:none;"></canvas>
+
+<script>
+const sourceImg = new Image();
+sourceImg.crossOrigin = 'anonymous';
+const maskZoom = document.getElementById('maskZoom');
+const bgColor = document.getElementById('bgColor');
+const interp = document.getElementById('interp');
+const showGuide = document.getElementById('showGuide');
+const zoomVal = document.getElementById('zoomVal');
+
+function drawCover(ctx, img, size, smooth) {
+  ctx.imageSmoothingEnabled = smooth;
+  ctx.imageSmoothingQuality = smooth ? 'high' : 'low';
+  const ratio = Math.max(size / img.width, size / img.height);
+  const w = img.width * ratio;
+  const h = img.height * ratio;
+  ctx.clearRect(0, 0, size, size);
+  ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+}
+
+function renderAll() {
+  if (!sourceImg.complete || !sourceImg.naturalWidth) return;
+  const smooth = interp.value === 'smooth';
+  zoomVal.textContent = maskZoom.value + '%';
+
+  [[ 'c512', 512 ], [ 'c192', 192 ], [ 'c180', 180 ], [ 'c64', 64 ], [ 'c32', 32 ]].forEach(([id, sz]) => {
+    const c = document.getElementById(id);
+    drawCover(c.getContext('2d'), sourceImg, sz, smooth);
+  });
+
+  // Clean maskable (exported)
+  const clean = document.getElementById('cmask_clean');
+  const cx = clean.getContext('2d');
+  cx.fillStyle = bgColor.value;
+  cx.fillRect(0, 0, 512, 512);
+  cx.imageSmoothingEnabled = smooth;
+  const s = 512 * (parseInt(maskZoom.value, 10) / 100);
+  const ratio = Math.min(s / sourceImg.width, s / sourceImg.height);
+  const dw = sourceImg.width * ratio;
+  const dh = sourceImg.height * ratio;
+  cx.drawImage(sourceImg, (512 - dw) / 2, (512 - dh) / 2, dw, dh);
+
+  // Preview maskable (with optional circular safe-zone guide)
+  const prev = document.getElementById('cmask');
+  const px = prev.getContext('2d');
+  px.clearRect(0, 0, 512, 512);
+  px.drawImage(clean, 0, 0);
+  if (showGuide.checked) {
+    px.save();
+    px.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+    px.setLineDash([12, 10]);
+    px.lineWidth = 4;
+    px.beginPath();
+    px.arc(256, 256, 205, 0, Math.PI * 2); // 80% safe circle
+    px.stroke();
+    px.restore();
+  }
+}
+
+sourceImg.onload = renderAll;
+sourceImg.src = './icons/icon-512.png';
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+dropzone.onclick = () => fileInput.click();
+dropzone.ondragover = (e) => { e.preventDefault(); dropzone.style.background = 'rgba(56,189,248,0.22)'; };
+dropzone.ondragleave = () => { dropzone.style.background = 'rgba(56,189,248,0.06)'; };
+dropzone.ondrop = (e) => {
+  e.preventDefault();
+  dropzone.style.background = 'rgba(56,189,248,0.06)';
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+};
+fileInput.onchange = (e) => { if (e.target.files[0]) loadFile(e.target.files[0]); };
+
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = (ev) => { sourceImg.src = ev.target.result; };
+  reader.readAsDataURL(file);
+}
+
+[maskZoom, bgColor, interp, showGuide].forEach(el => el.addEventListener('input', renderAll));
+
+function downloadCanvas(id, name) {
+  const c = document.getElementById(id);
+  const a = document.createElement('a');
+  a.download = name;
+  a.href = c.toDataURL('image/png');
+  a.click();
+}
+
+document.querySelectorAll('[data-dl]').forEach(btn => {
+  btn.onclick = () => downloadCanvas(btn.dataset.dl, btn.dataset.name);
+});
+
+document.getElementById('downloadAllBtn').onclick = () => {
+  const list = [
+    ['c512', 'icon-512.png'],
+    ['c192', 'icon-192.png'],
+    ['cmask_clean', 'icon-maskable-512.png'],
+    ['c180', 'apple-touch-icon-180.png'],
+    ['c64', 'favicon-64.png'],
+    ['c32', 'favicon-32.png']
+  ];
+  list.forEach(([id, name], i) => setTimeout(() => downloadCanvas(id, name), i * 260));
+};
+</script>
+</body>
+</html>

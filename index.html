@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TurnoPixel" />
+  <title>TurnoPixel · Andrés &amp; Cinthya</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2742;
+      --border: #283553;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --andres: #38bdf8;
+      --andres-bg: rgba(56, 189, 248, 0.14);
+      --cinthya: #f472b6;
+      --cinthya-bg: rgba(244, 114, 182, 0.14);
+      --mint: #2dd4bf;
+      --gold: #fbbf24;
+      --green: #22c55e;
+      --red: #f87171;
+      --radius: 16px;
+      --nav-h: 66px;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior-y: contain;
+    }
+    body { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 18px); }
+    .app { max-width: 480px; margin: 0 auto; min-height: 100vh; }
+
+    /* Top bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; background: rgba(11, 17, 32, 0.9);
+      backdrop-filter: blur(10px); border-bottom: 1px solid rgba(40,53,83,0.7);
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand img { width: 30px; height: 30px; border-radius: 8px; image-rendering: pixelated; border: 1px solid var(--border); }
+    .brand-title { font-weight: 800; font-size: 1rem; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 0.68rem; color: var(--muted); }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.7rem; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      cursor: pointer; white-space: nowrap;
+    }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
+    .sync-pill.live { color: #86efac; border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.12); }
+    .sync-pill.live .sync-dot { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+    .sync-pill.connecting { color: #fde68a; border-color: rgba(251,191,36,0.45); background: rgba(251,191,36,0.12); }
+    .sync-pill.connecting .sync-dot { background: var(--gold); }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .screen { display: none; padding: 12px 14px 8px; }
+    .screen.active { display: block; }
+
+    /* Hero Pixel Canvas */
+    .hero-card {
+      position: relative; border-radius: 18px; overflow: hidden;
+      border: 1px solid var(--border); background: #0f172a;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35); margin-bottom: 12px;
+    }
+    #pixelCanvas {
+      display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+      image-rendering: pixelated; image-rendering: crisp-edges;
+    }
+    .hero-overlay-top {
+      position: absolute; top: 8px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; pointer-events: none;
+    }
+    .badge-glass {
+      background: rgba(11,17,32,0.72); backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.16); color: #fff;
+      padding: 4px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .hero-clock { font-variant-numeric: tabular-nums; font-size: 0.85rem; letter-spacing: 0.3px; }
+    .special-banner {
+      position: absolute; bottom: 8px; left: 10px; right: 10px;
+      background: rgba(11,17,32,0.78); border: 1px solid rgba(251,191,36,0.55);
+      color: #fef08a; padding: 5px 10px; border-radius: 10px;
+      font-size: 0.76rem; font-weight: 700; text-align: center;
+      display: none;
+    }
+    .special-banner.show { display: block; }
+    .preview-tag {
+      position: absolute; top: 38px; left: 10px;
+      background: #f59e0b; color: #451a03; font-size: 0.65rem; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px; display: none;
+    }
+    .preview-tag.show { display: inline-block; }
+
+    /* Cards */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--muted); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .alert-firebase {
+      background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.4);
+      border-radius: 14px; padding: 10px 12px; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.78rem;
+    }
+    .alert-firebase button {
+      background: #f87171; color: #450a0a; border: none; border-radius: 9px;
+      padding: 6px 10px; font-weight: 800; font-size: 0.72rem; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* Person status cards */
+    .person-card {
+      border-radius: var(--radius); padding: 12px; margin-bottom: 10px;
+      border: 1px solid var(--border); background: var(--surface);
+    }
+    .person-card.andres { border-left: 4px solid var(--andres); }
+    .person-card.cinthya { border-left: 4px solid var(--cinthya); }
+    .person-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .person-name { font-weight: 800; font-size: 0.96rem; display: flex; align-items: center; gap: 6px; }
+    .role-tag { font-size: 0.65rem; padding: 2px 6px; border-radius: 6px; font-weight: 700; }
+    .andres .role-tag { background: var(--andres-bg); color: var(--andres); }
+    .cinthya .role-tag { background: var(--cinthya-bg); color: var(--cinthya); }
+    .status-chip {
+      font-size: 0.7rem; font-weight: 800; padding: 4px 8px; border-radius: 999px;
+      background: var(--surface-2); color: #e2e8f0; white-space: nowrap;
+    }
+    .status-chip.working { background: rgba(34,197,94,0.2); color: #86efac; }
+    .status-chip.commuting { background: rgba(251,191,36,0.2); color: #fde68a; }
+    .status-chip.home { background: rgba(56,189,248,0.2); color: #bae6fd; }
+    .status-chip.sleeping { background: rgba(129,140,248,0.22); color: #c7d2fe; }
+    .person-meta { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; align-items: center; }
+    .person-site { font-size: 0.8rem; color: #e2e8f0; font-weight: 600; }
+    .person-shift { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .wx-mini {
+      text-align: right; background: rgba(11,17,32,0.55); border: 1px solid var(--border);
+      border-radius: 10px; padding: 5px 8px; min-width: 88px;
+    }
+    .wx-temp { font-weight: 800; font-size: 0.92rem; }
+    .wx-feel { font-size: 0.65rem; color: var(--muted); }
+    .quick-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+    .qbtn {
+      flex: 1 1 auto; font-size: 0.69rem; font-weight: 700; padding: 6px 7px;
+      border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--muted); cursor: pointer;
+    }
+    .qbtn.active { background: #e2e8f0; color: #0f172a; border-color: #e2e8f0; }
+
+    /* House weather strip */
+    .home-wx {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; font-size: 0.82rem;
+    }
+
+    /* Preview accordion */
+    details.preview-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px;
+    }
+    details.preview-box summary {
+      font-weight: 700; font-size: 0.82rem; color: var(--gold); cursor: pointer; list-style: none;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .pv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
+    /* Forms & Buttons */
+    label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 10px; font-size: 0.86rem; font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 92px; font-family: ui-monospace, monospace; font-size: 0.75rem; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 11px; padding: 10px 14px; font-weight: 800;
+      font-size: 0.84rem; cursor: pointer; width: 100%;
+    }
+    .btn-primary { background: var(--andres); color: #082f49; }
+    .btn-pink { background: var(--cinthya); color: #500724; }
+    .btn-gold { background: var(--gold); color: #451a03; }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(248,113,113,0.16); color: #fca5a5; border: 1px solid rgba(248,113,113,0.4); }
+    .btn-row { display: flex; gap: 8px; }
+    .btn-sm { padding: 6px 10px; font-size: 0.75rem; width: auto; }
+
+    /* Calendar */
+    .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cal-month { font-weight: 800; font-size: 0.98rem; text-transform: capitalize; }
+    .cal-dow, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-dow div { font-size: 0.68rem; color: var(--muted); font-weight: 700; padding-bottom: 4px; }
+    .cal-cell {
+      aspect-ratio: 1 / 1.05; border-radius: 10px; border: 1px solid transparent;
+      background: var(--surface-2); display: flex; flex-direction: column; align-items: center;
+      justify-content: flex-start; padding-top: 5px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; position: relative;
+    }
+    .cal-cell.other { opacity: 0.35; }
+    .cal-cell.today { border-color: var(--gold); }
+    .cal-cell.selected { background: #1e3a8a; border-color: var(--andres); }
+    .cal-dots { display: flex; gap: 3px; margin-top: 4px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .dot.a { background: var(--andres); }
+    .dot.c { background: var(--cinthya); }
+    .cal-em { position: absolute; bottom: 2px; right: 3px; font-size: 0.62rem; }
+
+    .shift-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 10px; border-radius: 12px; background: var(--bg);
+      border: 1px solid var(--border); margin-bottom: 8px;
+    }
+    .shift-item.andres { border-left: 3px solid var(--andres); }
+    .shift-item.cinthya { border-left: 3px solid var(--cinthya); }
+    .tpl-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+    .tpl-btn {
+      font-size: 0.7rem; font-weight: 700; padding: 5px 8px; border-radius: 8px;
+      background: var(--surface-2); border: 1px solid var(--border); color: #e2e8f0; cursor: pointer;
+    }
+
+    /* Sites */
+    .site-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    /* Bottom nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      height: calc(var(--nav-h) + var(--safe-b)); padding-bottom: var(--safe-b);
+      background: rgba(11,17,32,0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: center;
+    }
+    .bottom-nav-inner { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; max-width: 480px; }
+    .nav-btn {
+      background: transparent; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; font-size: 0.68rem; font-weight: 700; cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 1.2rem; }
+    .nav-btn.active { color: var(--andres); }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 60; background: rgba(2,6,23,0.78);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto;
+      background: var(--surface); border-top: 1px solid var(--border);
+      border-radius: 20px 20px 0 0; padding: 16px 16px calc(20px + var(--safe-b));
+    }
+    .modal h3 { margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; font-size: 1rem; }
+    .fgroup { margin-bottom: 10px; }
+    .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(var(--nav-h) + var(--safe-b) + 14px);
+      background: #0f172a; color: #fff; border: 1px solid var(--andres);
+      padding: 8px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+      max-width: 92vw; text-align: center;
+    }
+    .toast.show { opacity: 1; }
+    .muted { color: var(--muted); font-size: 0.76rem; }
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; text-align: center; }
+    .stat-val { font-size: 1.05rem; font-weight: 800; }
+    .stat-lbl { font-size: 0.68rem; color: var(--muted); }
+    .id-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .id-btn {
+      padding: 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg);
+      color: var(--muted); font-weight: 800; font-size: 0.84rem; cursor: pointer;
+    }
+    .id-btn.active.andres { border-color: var(--andres); background: var(--andres-bg); color: var(--andres); }
+    .id-btn.active.cinthya { border-color: var(--cinthya); background: var(--cinthya-bg); color: var(--cinthya); }
+    code { background: var(--bg); padding: 1px 5px; border-radius: 5px; font-size: 0.76rem; color: #7dd3fc; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <img src="./icons/icon-192.png" alt="TurnoPixel" />
+      <div>
+        <div class="brand-title">TurnoPixel</div>
+        <div class="brand-sub" id="topSub">Dr. Andrés &amp; Dra. Cinthya · Lima</div>
+      </div>
+    </div>
+    <button class="sync-pill" id="syncPill" title="Ver estado de Firebase">
+      <span class="sync-dot"></span>
+      <span id="syncText">Local</span>
+    </button>
+  </header>
+
+  <!-- ================= HOY ================= -->
+  <section class="screen active" id="tab-home">
+    <div id="fbBanner" class="alert-firebase" style="display:none;">
+      <span><strong>Modo local activo:</strong> Conecta Firebase para sincronizar entre tu celular y el de Cinthya en vivo.</span>
+      <button id="fbBannerBtn">Conectar</button>
+    </div>
+
+    <div class="hero-card">
+      <canvas id="pixelCanvas" width="224" height="126"></canvas>
+      <div class="hero-overlay-top">
+        <span class="badge-glass hero-clock" id="heroClock">--:--:--</span>
+        <span class="badge-glass" id="heroEnvBadge">☀️ Verano · Mañana</span>
+      </div>
+      <span class="preview-tag" id="previewTag">VISTA PREVIA</span>
+      <div class="special-banner" id="specialBanner"></div>
+    </div>
+
+    <!-- Home weather strip -->
+    <div class="card">
+      <div class="home-wx">
+        <div>
+          <div style="font-weight:800;font-size:0.86rem;">🏡 Casa · Santiago de Surco</div>
+          <div class="muted" id="homeWxDesc">Actualizando clima de Surco…</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-weight:800;font-size:1.05rem;" id="homeWxTemp">--°C</div>
+          <div class="muted" id="homeWxFeel">ST --°C</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Andres & Cinthya Cards -->
+    <div id="personCards"></div>
+
+    <!-- Summary / Together indicator -->
+    <div class="card" id="coupleSummaryCard">
+      <div class="card-title">Resumen de hoy <span id="todayDateLbl"></span></div>
+      <div id="coupleSummaryText" style="font-size:0.83rem;line-height:1.45;"></div>
+    </div>
+
+    <!-- Preview Accordion -->
+    <details class="preview-box">
+      <summary>🎮 Probar escenas (Vista previa) <span class="muted">▼</span></summary>
+      <div class="pv-grid">
+        <div>
+          <label>Fecha especial</label>
+          <select id="pvSpecial">
+            <option value="auto">Automático (hoy)</option>
+            <option value="none">Día normal</option>
+            <option value="anniv">❤️ Aniversario (11 Ene)</option>
+            <option value="bday_andres">🎂 Cumple Andrés (17 Nov)</option>
+            <option value="bday_cinthya">🎂 Cumple Cinthya (10 May)</option>
+          </select>
+        </div>
+        <div>
+          <label>Estación (Perú)</label>
+          <select id="pvSeason">
+            <option value="auto">Automático</option>
+            <option value="verano">☀️ Verano</option>
+            <option value="otono">🍂 Otoño</option>
+            <option value="invierno">🌧️ Invierno</option>
+            <option value="primavera">🌸 Primavera</option>
+          </select>
+        </div>
+        <div>
+          <label>Momento del día</label>
+          <select id="pvTime">
+            <option value="auto">Automático</option>
+            <option value="morning">🌅 Mañana (7am)</option>
+            <option value="afternoon">☀️ Tarde (3pm)</option>
+            <option value="sunset">🌇 Atardecer (6pm)</option>
+            <option value="night">🌙 Noche (11pm)</option>
+          </select>
+        </div>
+        <div>
+          <label>Clima visual</label>
+          <select id="pvWeather">
+            <option value="auto">Según clima real</option>
+            <option value="clear">Despejado / Sol</option>
+            <option value="cloud">Nublado / Neblina</option>
+            <option value="rain">Garúa / Lluvia</option>
+          </select>
+        </div>
+        <div>
+          <label>Pose Andrés</label>
+          <select id="pvAndres">
+            <option value="auto">Real / Auto</option>
+            <option value="working">Trabajando</option>
+            <option value="commuting_work">Viajando al trabajo</option>
+            <option value="commuting_home">Yendo a casa</option>
+            <option value="home">En casa</option>
+            <option value="waking">Despertando</option>
+            <option value="sleeping">Durmiendo</option>
+          </select>
+        </div>
+        <div>
+          <label>Pose Cinthya</label>
+          <select id="pvCinthya">
+            <option value="auto">Real / Auto</option>
+            <option value="working">Trabajando</option>
+            <option value="commuting_work">Viajando al trabajo</option>
+            <option value="commuting_home">Yendo a casa</option>
+            <option value="home">En casa</option>
+            <option value="waking">Despertando</option>
+            <option value="sleeping">Durmiendo</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <button class="btn btn-ghost btn-sm" style="width:100%;" id="pvResetBtn">Volver a modo EN VIVO</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- ================= HORARIO ================= -->
+  <section class="screen" id="tab-schedule">
+    <div class="card">
+      <div class="cal-head">
+        <button class="btn btn-ghost btn-sm" id="prevMonthBtn">◀</button>
+        <div class="cal-month" id="calMonthLbl"></div>
+        <button class="btn btn-ghost btn-sm" id="nextMonthBtn">▶</button>
+      </div>
+      <div class="cal-dow">
+        <div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" style="color:var(--andres);" id="statHoursAndres">0 h</div>
+        <div class="stat-lbl">Andrés este mes</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="color:var(--cinthya);" id="statHoursCinthya">0 h</div>
+        <div class="stat-lbl">Cinthya este mes</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span id="selectedDateLbl">Turnos del día</span>
+        <button class="btn btn-primary btn-sm" id="addShiftBtn">+ Turno</button>
+      </div>
+      <div id="dayShiftsList"></div>
+    </div>
+  </section>
+
+  <!-- ================= SEDES ================= -->
+  <section class="screen" id="tab-sites">
+    <div class="card">
+      <div class="card-title">
+        <span>Sedes y clima en vivo</span>
+        <button class="btn btn-ghost btn-sm" id="refreshWxBtn">🔄 Clima</button>
+      </div>
+      <div id="sitesList"></div>
+      <button class="btn btn-primary" id="addSiteBtn">+ Agregar clínica / hospital</button>
+    </div>
+  </section>
+
+  <!-- ================= AJUSTES ================= -->
+  <section class="screen" id="tab-settings">
+    <div class="card">
+      <div class="card-title">¿Quién usa este celular?</div>
+      <div class="id-toggle">
+        <button class="id-btn andres" id="meAndresBtn">💙 Soy Andrés</button>
+        <button class="id-btn cinthya" id="meCinthyaBtn">💗 Soy Cinthya</button>
+      </div>
+      <div class="frow">
+        <div>
+          <label>Skin Andrés (Radiólogo)</label>
+          <select id="skinAndres">
+            <option value="luffy">Luffy Radiólogo</option>
+            <option value="sonic">Sonic Radiólogo</option>
+            <option value="zoro">Zoro Radiólogo</option>
+            <option value="shadow">Shadow Radiólogo</option>
+          </select>
+        </div>
+        <div>
+          <label>Skin Cinthya (Pediatra)</label>
+          <select id="skinCinthya">
+            <option value="chopper">Chopper Pediatra</option>
+            <option value="amy">Amy Pediatra</option>
+            <option value="nami">Nami Pediatra</option>
+            <option value="tails">Tails Pediatra</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="firebaseSettingsCard">
+      <div class="card-title">☁️ Firebase Nube (Sincronización real) <span id="fbBadgeDetail" class="muted">Local</span></div>
+      <div class="muted" id="fbSourceInfo" style="margin-bottom:8px;"></div>
+      <div class="frow fgroup">
+        <div>
+          <label>Código Familiar (familyId)</label>
+          <input type="text" id="cfgFamilyId" placeholder="paredes-leon-2026" />
+        </div>
+        <div>
+          <label>PIN opcional</label>
+          <input type="text" id="cfgPin" placeholder="Sin PIN" />
+        </div>
+      </div>
+      <div class="fgroup">
+        <label>Pega tu <code>firebaseConfig</code> tal cual sale en Firebase Console:</label>
+        <textarea id="cfgJsonInput" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };'></textarea>
+      </div>
+      <div class="btn-row fgroup">
+        <button class="btn btn-primary" id="saveFbBtn">Guardar y Conectar</button>
+        <button class="btn btn-ghost" id="pushLocalBtn">Subir local → Nube</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-ghost btn-sm" style="flex:1;" id="clearFbOverrideBtn">Usar firebase-config.js</button>
+      </div>
+      <div class="muted" id="fbLastSync" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎂 Fechas especiales</div>
+      <div class="frow fgroup">
+        <div>
+          <label>Aniversario (DD/MM/YYYY)</label>
+          <input type="date" id="dateAnniv" />
+        </div>
+        <div>
+          <label>Cumpleaños Andrés</label>
+          <input type="date" id="dateBdayA" />
+        </div>
+      </div>
+      <div class="frow fgroup">
+        <div>
+          <label>Cumpleaños Cinthya</label>
+          <input type="date" id="dateBdayC" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button class="btn btn-gold" id="saveDatesBtn">Guardar fechas</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📲 App Android, Íconos y Respaldo</div>
+      <div class="btn-row fgroup">
+        <button class="btn btn-primary" id="installPwaBtn" style="display:none;">📲 Instalar App</button>
+        <a class="btn btn-gold" href="./icon-generator.html" style="text-decoration:none;">🎨 Lienzo de Íconos</a>
+      </div>
+      <div class="btn-row fgroup">
+        <button class="btn btn-ghost" id="exportJsonBtn">Exportar JSON</button>
+        <button class="btn btn-ghost" id="importJsonBtn">Importar JSON</button>
+        <input type="file" id="importJsonFile" accept="application/json" style="display:none;" />
+      </div>
+      <button class="btn btn-ghost" id="exportIcsBtn">📅 Exportar turnos (.ics Google Calendar)</button>
+      <div class="muted" style="margin-top:8px;">En Chrome Android: menú ⋮ → <strong>Instalar app</strong> o <strong>Agregar a la pantalla principal</strong>.</div>
+    </div>
+  </section>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <button class="nav-btn active" data-tab="home"><span class="ico">🏠</span>Hoy</button>
+    <button class="nav-btn" data-tab="schedule"><span class="ico">📅</span>Horario</button>
+    <button class="nav-btn" data-tab="sites"><span class="ico">🏥</span>Sedes</button>
+    <button class="nav-btn" data-tab="settings"><span class="ico">⚙️</span>Ajustes</button>
+  </div>
+</nav>
+
+<!-- MODAL TURNO -->
+<div class="modal-bg" id="shiftModal">
+  <div class="modal">
+    <h3><span id="shiftModalTitle">Nuevo turno</span> <button class="btn btn-ghost btn-sm" id="closeShiftModal">✕</button></h3>
+    <input type="hidden" id="shId" />
+    <div class="frow fgroup">
+      <div>
+        <label>Persona</label>
+        <select id="shMember">
+          <option value="andres">Dr. Andrés</option>
+          <option value="cinthya">Dra. Cinthya</option>
+        </select>
+      </div>
+      <div>
+        <label>Fecha inicio</label>
+        <input type="date" id="shDate" />
+      </div>
+    </div>
+    <div class="fgroup">
+      <label>Sede / Lugar de trabajo</label>
+      <select id="shSite"></select>
+    </div>
+    <div class="tpl-row">
+      <button type="button" class="tpl-btn" data-tpl="07:00,13:00">Mañana 7–13</button>
+      <button type="button" class="tpl-btn" data-tpl="13:00,19:00">Tarde 13–19</button>
+      <button type="button" class="tpl-btn" data-tpl="07:00,19:00">Guardia Día 7–19</button>
+      <button type="button" class="tpl-btn" data-tpl="19:00,07:00">Guardia Noche 19–7</button>
+      <button type="button" class="tpl-btn" data-tpl="15:00,20:00">Consultorio 15–20</button>
+    </div>
+    <div class="frow fgroup">
+      <div>
+        <label>Hora inicio</label>
+        <input type="time" id="shStart" value="07:00" />
+      </div>
+      <div>
+        <label>Hora término</label>
+        <input type="time" id="shEnd" value="19:00" />
+      </div>
+    </div>
+    <div class="muted" id="overnightHint" style="margin-bottom:8px;"></div>
+    <div class="fgroup" id="repeatGroup">
+      <label>Repetir</label>
+      <select id="shRepeat">
+        <option value="none">Solo este día</option>
+        <option value="weekly_month">Todos los mismos días de la semana este mes</option>
+        <option value="weekdays_week">Lun–Vie de esta semana</option>
+      </select>
+    </div>
+    <div class="fgroup">
+      <label>Nota (opcional)</label>
+      <input type="text" id="shNote" placeholder="Ej. Guardia Ecografía, Consultorio Pediatría..." />
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="saveShiftBtn">Guardar turno</button>
+      <button class="btn btn-danger btn-sm" id="deleteShiftBtn" style="display:none;">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SEDE -->
+<div class="modal-bg" id="siteModal">
+  <div class="modal">
+    <h3><span id="siteModalTitle">Nueva sede</span> <button class="btn btn-ghost btn-sm" id="closeSiteModal">✕</button></h3>
+    <input type="hidden" id="stId" />
+    <div class="fgroup">
+      <label>Nombre de la clínica / hospital / consultorio</label>
+      <input type="text" id="stName" placeholder="Ej. Clínica Internacional San Borja" />
+    </div>
+    <div class="fgroup">
+      <label>Distrito (asigna coordenadas exactas para el clima)</label>
+      <select id="stDistrict"></select>
+    </div>
+    <div class="fgroup">
+      <label>Dirección / referencia (opcional)</label>
+      <input type="text" id="stAddr" placeholder="Ej. Av. La Encalada" />
+    </div>
+    <div class="frow fgroup">
+      <div><label>Latitud</label><input type="number" step="0.0001" id="stLat" /></div>
+      <div><label>Longitud</label><input type="number" step="0.0001" id="stLon" /></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="saveSiteBtn">Guardar sede</button>
+      <button class="btn btn-danger btn-sm" id="deleteSiteBtn" style="display:none;">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="./firebase-config.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // ---------------- DISTRITOS DE LIMA Y CALLAO ----------------
+  const DISTRICTS = [
+    { name: 'Santiago de Surco', lat: -12.1045, lon: -76.9631 },
+    { name: 'Callao (Sabogal)', lat: -12.0609, lon: -77.1235 },
+    { name: 'La Molina', lat: -12.0836, lon: -76.9422 },
+    { name: 'Miraflores', lat: -12.1211, lon: -77.0298 },
+    { name: 'San Borja', lat: -12.0942, lon: -77.0024 },
+    { name: 'San Isidro', lat: -12.0970, lon: -77.0365 },
+    { name: 'El Agustino', lat: -12.0439, lon: -76.9936 },
+    { name: 'Jesús María', lat: -12.0764, lon: -77.0493 },
+    { name: 'Lince', lat: -12.0842, lon: -77.0352 },
+    { name: 'Magdalena del Mar', lat: -12.0910, lon: -77.0706 },
+    { name: 'Pueblo Libre', lat: -12.0772, lon: -77.0630 },
+    { name: 'San Miguel', lat: -12.0777, lon: -77.0928 },
+    { name: 'Surquillo', lat: -12.1118, lon: -77.0182 },
+    { name: 'Barranco', lat: -12.1489, lon: -77.0218 },
+    { name: 'Chorrillos', lat: -12.1743, lon: -77.0145 },
+    { name: 'La Victoria', lat: -12.0652, lon: -77.0176 },
+    { name: 'Cercado de Lima', lat: -12.0464, lon: -77.0428 },
+    { name: 'Breña', lat: -12.0575, lon: -77.0537 },
+    { name: 'Ate', lat: -12.0266, lon: -76.9182 },
+    { name: 'Santa Anita', lat: -12.0454, lon: -76.9718 },
+    { name: 'Los Olivos', lat: -11.9721, lon: -77.0706 },
+    { name: 'San Juan de Lurigancho', lat: -11.9866, lon: -76.9990 }
+  ];
+
+  // ---------------- DEFAULT DATA ----------------
+  const DEFAULT_SITES = [
+    { id: 'home', name: 'Casa · Surco', district: 'Santiago de Surco', address: 'Jr. San Camilo 125 / La Encalada', lat: -12.1045, lon: -76.9631, isHome: true },
+    { id: 'sabogal', name: 'Hosp. Alberto Sabogal', district: 'Callao (Sabogal)', address: 'Av. Guardia Chalaca 2176', lat: -12.0609, lon: -77.1235 },
+    { id: 'essalud-molina', name: 'EsSalud La Molina', district: 'La Molina', address: 'La Molina, Lima', lat: -12.0836, lon: -76.9422 },
+    { id: 'casimiro', name: 'Hosp. Casimiro Ulloa', district: 'Miraflores', address: 'Av. República de Panamá 6355', lat: -12.1286, lon: -77.0185 },
+    { id: 'hipolito', name: 'Hosp. Hipólito Unanue', district: 'El Agustino', address: 'Av. César Vallejo 1390', lat: -12.0439, lon: -76.9936 },
+    { id: 'internacional', name: 'Clínica Internacional', district: 'San Borja', address: 'Av. Guardia Civil 385', lat: -12.0886, lon: -77.0033 }
+  ];
+
+  const LS_KEY = 'turnopixel_state_v1';
+  const LS_FB_KEY = 'turnopixel_fb_override_v1';
+  const LS_WX_KEY = 'turnopixel_wx_cache_v1';
+  const LS_ME_KEY = 'turnopixel_device_member_v1';
+
+  let state = loadLocalState();
+  let wxCache = loadWxCache();
+  let calYear = getLimaNow().getFullYear();
+  let calMonth = getLimaNow().getMonth();
+  let selectedDate = toDateStr(getLimaNow());
+  let deferredInstallPrompt = null;
+
+  // Firebase runtime refs
+  let fbApp = null, fbDb = null, fbAuth = null, fbReady = false;
+  let fbMod = null; // firestore module funcs
+  let fbUnsubs = [];
+  let fbStatus = 'local'; // 'local' | 'connecting' | 'live' | 'error'
+  let lastSyncTs = null;
+  let currentFamilyId = 'paredes-leon-2026';
+
+  function defaultState() {
+    return {
+      profiles: {
+        andres: { name: 'Andrés', fullName: 'Dr. Andrés Paredes Biffi', role: 'Radiólogo', skin: 'luffy', birthday: '1989-11-17' },
+        cinthya: { name: 'Cinthya', fullName: 'Dra. Cinthya León Vega', role: 'Pediatra', skin: 'chopper', birthday: '1990-05-10' }
+      },
+      anniversary: '2020-01-11',
+      sites: JSON.parse(JSON.stringify(DEFAULT_SITES)),
+      shifts: [],
+      status: {
+        andres: { mode: 'auto', siteId: 'home', note: '', updatedAt: 0, updatedBy: '' },
+        cinthya: { mode: 'auto', siteId: 'home', note: '', updatedAt: 0, updatedBy: '' }
+      },
+      updatedAt: 0
+    };
+  }
+
+  function loadLocalState() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      const base = defaultState();
+      return {
+        ...base,
+        ...parsed,
+        profiles: { andres: { ...base.profiles.andres, ...(parsed.profiles?.andres || {}) }, cinthya: { ...base.profiles.cinthya, ...(parsed.profiles?.cinthya || {}) } },
+        sites: Array.isArray(parsed.sites) && parsed.sites.length ? parsed.sites : base.sites,
+        shifts: Array.isArray(parsed.shifts) ? parsed.shifts : [],
+        status: { andres: { ...base.status.andres, ...(parsed.status?.andres || {}) }, cinthya: { ...base.status.cinthya, ...(parsed.status?.cinthya || {}) } }
+      };
+    } catch { return defaultState(); }
+  }
+
+  function saveLocalState() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function getMyMember() {
+    return localStorage.getItem(LS_ME_KEY) || 'andres';
+  }
+  function setMyMember(m) {
+    localStorage.setItem(LS_ME_KEY, m);
+    renderSettingsUI();
+    renderPersonCards();
+  }
+
+  // ---------------- TIME & PERU SEASONS ----------------
+  function getLimaNow() {
+    const str = new Date().toLocaleString('en-US', { timeZone: 'America/Lima' });
+    return new Date(str);
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function toDateStr(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+  function addDays(dateStr, delta) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d + delta);
+    return toDateStr(dt);
+  }
+  function hhmmToMin(t) {
+    const [h, m] = (t || '00:00').split(':').map(Number);
+    return h * 60 + m;
+  }
+  function shiftDurationMin(sh) {
+    let s = hhmmToMin(sh.start), e = hhmmToMin(sh.end);
+    if (e <= s) e += 1440;
+    return e - s;
+  }
+
+  function getPeruSeason(d) {
+    const md = (d.getMonth() + 1) * 100 + d.getDate();
+    if (md >= 1221 || md <= 320) return 'verano';
+    if (md >= 321 && md <= 620) return 'otono';
+    if (md >= 621 && md <= 920) return 'invierno';
+    return 'primavera';
+  }
+  function getSeasonLabel(s) {
+    return { verano: '☀️ Verano', otono: '🍂 Otoño', invierno: '🌧️ Invierno', primavera: '🌸 Primavera' }[s] || s;
+  }
+  function getDayPeriod(hour) {
+    if (hour >= 5 && hour < 12) return 'morning';
+    if (hour >= 12 && hour < 17) return 'afternoon';
+    if (hour >= 17 && hour < 19) return 'sunset';
+    return 'night';
+  }
+  function getPeriodLabel(p) {
+    return { morning: 'Mañana', afternoon: 'Tarde', sunset: 'Atardecer', night: 'Noche' }[p] || p;
+  }
+
+  function getSpecialEvent(d) {
+    const pv = document.getElementById('pvSpecial').value;
+    if (pv === 'none') return null;
+    if (pv !== 'auto') return pv;
+    const mmdd = `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    if (state.anniversary && state.anniversary.slice(5) === mmdd) return 'anniv';
+    if (state.profiles.andres.birthday?.slice(5) === mmdd) return 'bday_andres';
+    if (state.profiles.cinthya.birthday?.slice(5) === mmdd) return 'bday_cinthya';
+    return null;
+  }
+  function yearsBetween(dateStr, now) {
+    if (!dateStr) return 0;
+    return now.getFullYear() - parseInt(dateStr.slice(0, 4), 10);
+  }
+
+  // ---------------- SHIFT RESOLUTION ----------------
+  function getActiveShift(member, now) {
+    const today = toDateStr(now);
+    const yest = addDays(today, -1);
+    const curMin = now.getHours() * 60 + now.getMinutes();
+    const list = state.shifts.filter(s => s.memberId === member);
+
+    // 1. Overnight shift that started yesterday and still covers right now
+    for (const sh of list) {
+      if (sh.date === yest) {
+        const s = hhmmToMin(sh.start), e = hhmmToMin(sh.end);
+        if (e <= s && curMin < e) return sh;
+      }
+    }
+    // 2. Shift starting today covering right now
+    for (const sh of list) {
+      if (sh.date === today) {
+        const s = hhmmToMin(sh.start), e = hhmmToMin(sh.end);
+        if (e <= s) {
+          if (curMin >= s) return sh;
+        } else {
+          if (curMin >= s && curMin < e) return sh;
+        }
+      }
+    }
+    return null;
+  }
+
+  function getTodayShifts(member, dateStr) {
+    return state.shifts
+      .filter(s => s.memberId === member && s.date === dateStr)
+      .sort((a, b) => a.start.localeCompare(b.start));
+  }
+
+  function resolveMemberState(member, now) {
+    const pvSel = document.getElementById(member === 'andres' ? 'pvAndres' : 'pvCinthya').value;
+    const st = state.status[member] || { mode: 'auto', siteId: 'home' };
+    const activeShift = getActiveShift(member, now);
+    const homeSite = state.sites.find(s => s.isHome) || state.sites[0];
+
+    let mode = st.mode || 'auto';
+    let siteId = st.siteId || homeSite.id;
+    let isManual = mode !== 'auto';
+
+    if (mode === 'auto') {
+      if (activeShift) {
+        mode = 'working';
+        siteId = activeShift.siteId;
+      } else {
+        const h = now.getHours() + now.getMinutes() / 60;
+        if (h >= 6 && h < 8.5) mode = 'waking';
+        else if (h >= 22.5 || h < 6) mode = 'sleeping';
+        else mode = 'home';
+        siteId = homeSite.id;
+      }
+    } else if (mode === 'working' && activeShift && (!st.siteId || st.siteId === 'home')) {
+      siteId = activeShift.siteId;
+    }
+
+    if (pvSel !== 'auto') mode = pvSel;
+    const site = state.sites.find(s => s.id === siteId) || homeSite;
+    return { mode, site, activeShift, isManual };
+  }
+
+  const MODE_META = {
+    working:        { label: 'Trabajando',       emoji: '🏥', cls: 'working' },
+    commuting_work: { label: 'Viajando al trab.',emoji: '🚗', cls: 'commuting' },
+    commuting_home: { label: 'Yendo a casa',     emoji: '🏡', cls: 'commuting' },
+    home:           { label: 'En casa',          emoji: '🛋️', cls: 'home' },
+    waking:         { label: 'Despertando',      emoji: '🥱', cls: 'home' },
+    sleeping:       { label: 'Durmiendo',        emoji: '💤', cls: 'sleeping' }
+  };
+
+  // ---------------- WEATHER (Open-Meteo, 10 min cache) ----------------
+  function loadWxCache() {
+    try { return JSON.parse(localStorage.getItem(LS_WX_KEY) || '{}'); } catch { return {}; }
+  }
+  function saveWxCache() {
+    try { localStorage.setItem(LS_WX_KEY, JSON.stringify(wxCache)); } catch {}
+  }
+  function wmoInfo(code) {
+    if (code === 0) return { label: 'Despejado', icon: '☀️', kind: 'clear' };
+    if ([1, 2].includes(code)) return { label: 'Parc. nublado', icon: '⛅', kind: 'clear' };
+    if (code === 3) return { label: 'Nublado', icon: '☁️', kind: 'cloud' };
+    if ([45, 48].includes(code)) return { label: 'Neblina', icon: '🌫️', kind: 'cloud' };
+    if ([51,53,55,56,57,61,63,65,80,81,82].includes(code)) return { label: 'Garúa / Lluvia', icon: '🌧️', kind: 'rain' };
+    if ([95,96,99].includes(code)) return { label: 'Tormenta', icon: '⛈️', kind: 'rain' };
+    return { label: 'Templado', icon: '🌤️', kind: 'clear' };
+  }
+  async function fetchWeatherForSite(site, force = false) {
+    if (!site) return null;
+    const key = `${site.lat.toFixed(3)},${site.lon.toFixed(3)}`;
+    const cached = wxCache[key];
+    if (!force && cached && Date.now() - cached.ts < 10 * 60 * 1000) return cached;
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${site.lat}&longitude=${site.lon}&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m&timezone=America%2FLima`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const c = data.current;
+      const obj = {
+        temp: Math.round(c.temperature_2m),
+        feel: Math.round(c.apparent_temperature),
+        hum: Math.round(c.relative_humidity_2m || 0),
+        code: c.weather_code,
+        ts: Date.now()
+      };
+      wxCache[key] = obj;
+      saveWxCache();
+      return obj;
+    } catch {
+      return cached || null;
+    }
+  }
+  async function refreshAllWeather(force = false) {
+    const home = state.sites.find(s => s.isHome) || state.sites[0];
+    const now = getLimaNow();
+    const aRes = resolveMemberState('andres', now);
+    const cRes = resolveMemberState('cinthya', now);
+    const targets = new Map();
+    [home, aRes.site, cRes.site, ...state.sites].forEach(s => { if (s) targets.set(s.id, s); });
+    await Promise.all([...targets.values()].map(s => fetchWeatherForSite(s, force)));
+    renderWeatherViews();
+    renderSitesList();
+  }
+  function getCachedWx(site) {
+    if (!site) return null;
+    return wxCache[`${site.lat.toFixed(3)},${site.lon.toFixed(3)}`] || null;
+  }
+
+  // ---------------- FIREBASE CLOUD SYNC ----------------
+  function getActiveFirebaseConfig() {
+    const fileCfg = window.TURNOPIXEL_CONFIG || { familyId: 'paredes-leon-2026', pin: '', firebaseConfig: {} };
+    let localOverride = null;
+    try {
+      const raw = localStorage.getItem(LS_FB_KEY);
+      if (raw) localOverride = JSON.parse(raw);
+    } catch {}
+    if (localOverride && localOverride.firebaseConfig?.apiKey && localOverride.firebaseConfig?.projectId) {
+      return { ...fileCfg, ...localOverride, source: 'Ajustes del celular (local)' };
+    }
+    if (fileCfg.firebaseConfig?.apiKey && fileCfg.firebaseConfig?.projectId) {
+      return { ...fileCfg, source: 'firebase-config.js (GitHub)' };
+    }
+    return { ...fileCfg, source: 'Sin configurar (Modo Local)' };
+  }
+
+  function parseFirebaseConfigInput(raw) {
+    let txt = raw.trim();
+    if (!txt) return null;
+    // Extract object literal between first { and last }
+    const s = txt.indexOf('{'), e = txt.lastIndexOf('}');
+    if (s === -1 || e === -1) throw new Error('No se encontró un objeto { ... }');
+    let body = txt.slice(s, e + 1)
+      .replace(/\/\/.*$/gm, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/,\s*([}\]])/g, '$1')
+      .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+      .replace(/'/g, '"');
+    const obj = JSON.parse(body);
+    if (!obj.apiKey || !obj.projectId) throw new Error('Faltan apiKey o projectId');
+    return obj;
+  }
+
+  function setSyncUI(status, text) {
+    fbStatus = status;
+    const pill = document.getElementById('syncPill');
+    const t = document.getElementById('syncText');
+    const badge = document.getElementById('fbBadgeDetail');
+    const banner = document.getElementById('fbBanner');
+    pill.className = 'sync-pill' + (status === 'live' ? ' live' : status === 'connecting' ? ' connecting' : '');
+    t.textContent = text;
+    if (badge) badge.textContent = text;
+    banner.style.display = status === 'live' || status === 'connecting' ? 'none' : 'flex';
+  }
+
+  async function initFirebase() {
+    // Unsubscribe prior listeners
+    fbUnsubs.forEach(fn => { try { fn(); } catch {} });
+    fbUnsubs = [];
+    fbReady = false;
+
+    const cfgBundle = getActiveFirebaseConfig();
+    currentFamilyId = (cfgBundle.familyId || 'paredes-leon-2026').trim();
+    document.getElementById('fbSourceInfo').textContent = `Origen actual: ${cfgBundle.source}`;
+
+    if (!cfgBundle.firebaseConfig?.apiKey || !cfgBundle.firebaseConfig?.projectId) {
+      setSyncUI('local', 'Local');
+      return;
+    }
+
+    setSyncUI('connecting', 'Conectando…');
+    try {
+      const [{ initializeApp, getApps }, { getAuth, signInAnonymously }, fsMod] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),
+        import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js')
+      ]);
+      fbMod = fsMod;
+      const appName = 'turnopixel-' + cfgBundle.firebaseConfig.projectId;
+      const existing = getApps().find(a => a.name === appName);
+      fbApp = existing || initializeApp(cfgBundle.firebaseConfig, appName);
+
+      try {
+        fbDb = fsMod.initializeFirestore(fbApp, {
+          localCache: fsMod.persistentLocalCache({ tabManager: fsMod.persistentMultipleTabManager() })
+        });
+      } catch {
+        fbDb = fsMod.getFirestore(fbApp);
+      }
+
+      fbAuth = getAuth(fbApp);
+      try {
+        await signInAnonymously(fbAuth);
+      } catch (authErr) {
+        console.warn('Auth anónimo no disponible o desactivado:', authErr.code);
+        toast('Aviso: activa Authentication → Anónimo en Firebase Console');
+      }
+
+      const famRef = fsMod.doc(fbDb, 'turnopixel_families', currentFamilyId);
+      // Verify/initialize family doc without overwriting existing remote data
+      const snap = await fsMod.getDoc(famRef);
+      if (!snap.exists()) {
+        await fsMod.setDoc(famRef, {
+          profiles: state.profiles,
+          anniversary: state.anniversary,
+          sites: state.sites,
+          pin: cfgBundle.pin || '',
+          updatedAt: Date.now()
+        });
+        await fsMod.setDoc(fsMod.doc(fbDb, 'turnopixel_families', currentFamilyId, 'status', 'andres'), state.status.andres);
+        await fsMod.setDoc(fsMod.doc(fbDb, 'turnopixel_families', currentFamilyId, 'status', 'cinthya'), state.status.cinthya);
+      }
+
+      // 1. Listen family metadata (profiles, anniversary, sites)
+      fbUnsubs.push(fsMod.onSnapshot(famRef, (docSnap) => {
+        if (!docSnap.exists()) return;
+        const data = docSnap.data();
+        if (data.profiles) {
+          state.profiles.andres = { ...state.profiles.andres, ...(data.profiles.andres || {}) };
+          state.profiles.cinthya = { ...state.profiles.cinthya, ...(data.profiles.cinthya || {}) };
+        }
+        if (data.anniversary) state.anniversary = data.anniversary;
+        if (Array.isArray(data.sites) && data.sites.length) state.sites = data.sites;
+        markSynced();
+        saveLocalState();
+        refreshAllUI();
+      }, (err) => handleFbError(err)));
+
+      // 2. Listen live status of Andres & Cinthya
+      const stCol = fsMod.collection(fbDb, 'turnopixel_families', currentFamilyId, 'status');
+      fbUnsubs.push(fsMod.onSnapshot(stCol, (qs) => {
+        qs.forEach(d => {
+          if (d.id === 'andres' || d.id === 'cinthya') {
+            state.status[d.id] = { ...state.status[d.id], ...d.data() };
+          }
+        });
+        markSynced();
+        saveLocalState();
+        renderPersonCards();
+        renderCoupleSummary();
+      }, (err) => handleFbError(err)));
+
+      // 3. Listen shifts collection
+      const shCol = fsMod.collection(fbDb, 'turnopixel_families', currentFamilyId, 'shifts');
+      fbUnsubs.push(fsMod.onSnapshot(shCol, (qs) => {
+        const nextShifts = [];
+        qs.forEach(d => nextShifts.push({ id: d.id, ...d.data() }));
+        state.shifts = nextShifts;
+        markSynced();
+        saveLocalState();
+        renderCalendar();
+        renderDayShifts();
+        renderPersonCards();
+        renderCoupleSummary();
+      }, (err) => handleFbError(err)));
+
+      fbReady = true;
+      setSyncUI('live', 'Firebase');
+      toast('Conectado a Firebase en tiempo real');
+    } catch (err) {
+      handleFbError(err);
+    }
+  }
+
+  function handleFbError(err) {
+    console.error('Firebase error:', err);
+    setSyncUI('local', 'Error FB');
+    document.getElementById('fbLastSync').textContent = 'Error Firebase: ' + (err.code || err.message || err);
+    toast('Error al conectar con Firebase: ' + (err.code || 'revisa reglas'));
+  }
+
+  function markSynced() {
+    lastSyncTs = new Date();
+    setSyncUI('live', 'Firebase');
+    const el = document.getElementById('fbLastSync');
+    if (el) el.textContent = `Última sincronización: ${lastSyncTs.toLocaleTimeString('es-PE')} · Familia: ${currentFamilyId}`;
+  }
+
+  async function syncFamilyMeta() {
+    saveLocalState();
+    if (!fbReady) return;
+    try {
+      await fbMod.setDoc(fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId), {
+        profiles: state.profiles,
+        anniversary: state.anniversary,
+        sites: state.sites,
+        updatedAt: Date.now()
+      }, { merge: true });
+      markSynced();
+    } catch (e) { handleFbError(e); }
+  }
+
+  async function syncStatus(member) {
+    saveLocalState();
+    if (!fbReady) return;
+    try {
+      await fbMod.setDoc(
+        fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId, 'status', member),
+        state.status[member]
+      );
+      markSynced();
+    } catch (e) { handleFbError(e); }
+  }
+
+  async function syncShiftUpsert(shift) {
+    saveLocalState();
+    if (!fbReady) return;
+    try {
+      await fbMod.setDoc(
+        fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId, 'shifts', shift.id),
+        shift
+      );
+      markSynced();
+    } catch (e) { handleFbError(e); }
+  }
+
+  async function syncShiftDelete(shiftId) {
+    saveLocalState();
+    if (!fbReady) return;
+    try {
+      await fbMod.deleteDoc(fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId, 'shifts', shiftId));
+      markSynced();
+    } catch (e) { handleFbError(e); }
+  }
+
+  async function pushAllLocalToFirebase() {
+    if (!fbReady) { toast('Primero conecta Firebase con tu configuración'); return; }
+    try {
+      const batch = fbMod.writeBatch(fbDb);
+      batch.set(fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId), {
+        profiles: state.profiles,
+        anniversary: state.anniversary,
+        sites: state.sites,
+        updatedAt: Date.now()
+      }, { merge: true });
+      batch.set(fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId, 'status', 'andres'), state.status.andres);
+      batch.set(fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId, 'status', 'cinthya'), state.status.cinthya);
+      state.shifts.forEach(sh => {
+        batch.set(fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId, 'shifts', sh.id), sh);
+      });
+      await batch.commit();
+      markSynced();
+      toast(`✅ ${state.shifts.length} turnos y sedes subidos a Firebase`);
+    } catch (e) { handleFbError(e); }
+  }
+
+  // ---------------- PIXEL ART HERO ENGINE (224x126) ----------------
+  const canvas = document.getElementById('pixelCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const SKIN_COLORS = {
+    luffy:   { hat: '#facc15', band: '#ef4444', hair: '#1e293b', scrubs: '#1e40af', acc: '#38bdf8', badge: 'straw' },
+    sonic:   { hat: null,      band: '#ef4444', hair: '#2563eb', scrubs: '#1d4ed8', acc: '#38bdf8', badge: 'spikes' },
+    zoro:    { hat: null,      band: '#22c55e', hair: '#16a34a', scrubs: '#0f766e', acc: '#38bdf8', badge: 'bandana' },
+    shadow:  { hat: null,      band: '#ef4444', hair: '#0f172a', scrubs: '#334155', acc: '#f43f5e', badge: 'spikes' },
+    chopper: { hat: '#f472b6', band: '#7dd3fc', hair: '#78350f', scrubs: '#0d9488', acc: '#f472b6', badge: 'antlers' },
+    amy:     { hat: null,      band: '#f43f5e', hair: '#ec4899', scrubs: '#be185d', acc: '#fda4af', badge: 'headband' },
+    nami:    { hat: null,      band: '#fb923c', hair: '#f97316', scrubs: '#0284c7', acc: '#fbbf24', badge: 'pony' },
+    tails:   { hat: null,      band: '#f59e0b', hair: '#f59e0b', scrubs: '#0f766e', acc: '#fde047', badge: 'ears' }
+  };
+
+  function px(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function drawSky(period, season, frame) {
+    const W = 224, H = 126;
+    const skies = {
+      morning: {
+        verano:    ['#38bdf8', '#7dd3fc', '#fde68a'],
+        otono:     ['#60a5fa', '#fdba74', '#fef08a'],
+        invierno:  ['#64748b', '#94a3b8', '#cbd5e1'],
+        primavera: ['#38bdf8', '#a5f3fc', '#fbcfe8']
+      },
+      afternoon: {
+        verano:    ['#0284c7', '#38bdf8', '#bae6fd'],
+        otono:     ['#475569', '#94a3b8', '#fed7aa'],
+        invierno:  ['#475569', '#64748b', '#94a3b8'],
+        primavera: ['#0ea5e9', '#7dd3fc', '#e0f2fe']
+      },
+      sunset: {
+        verano:    ['#4f46e5', '#ec4899', '#fb923c'],
+        otono:     ['#581c87', '#c2410c', '#fbbf24'],
+        invierno:  ['#334155', '#64748b', '#fdba74'],
+        primavera: ['#6d28d9', '#f472b6', '#fde047']
+      },
+      night: {
+        verano:    ['#090e24', '#172554', '#1e3a8a'],
+        otono:     ['#0b1120', '#1e293b', '#312e81'],
+        invierno:  ['#090d16', '#1e293b', '#334155'],
+        primavera: ['#0f172a', '#1e1b4b', '#3b0764']
+      }
+    };
+    const [c1, c2, c3] = skies[period][season];
+    px(0, 0, W, 38, c1);
+    px(0, 38, W, 34, c2);
+    px(0, 72, W, 24, c3);
+
+    // Stars at night / sunset
+    if (period === 'night' || period === 'sunset') {
+      const stars = [[18,12],[42,8],[70,22],[98,10],[130,16],[164,9],[194,18],[212,28],[12,30],[146,32],[84,36]];
+      stars.forEach(([sx, sy], i) => {
+        if ((frame + i * 3) % 10 < 7) px(sx, sy, 2, 2, '#fef9c3');
+      });
+    }
+    // Sun or Moon
+    if (period === 'night') {
+      px(184, 16, 14, 14, '#fef08a');
+      px(188, 14, 12, 12, c1);
+    } else if (period === 'sunset') {
+      px(98, 60, 28, 16, '#fde047');
+      px(102, 56, 20, 4, '#fef08a');
+    } else {
+      const sx = period === 'morning' ? 28 : 176;
+      const sy = period === 'morning' ? 20 : 18;
+      px(sx, sy, 16, 16, '#fde047');
+      px(sx + 2, sy - 2, 12, 2, '#fef08a');
+      px(sx + 2, sy + 16, 12, 2, '#fef08a');
+      px(sx - 2, sy + 2, 2, 12, '#fef08a');
+      px(sx + 16, sy + 2, 2, 12, '#fef08a');
+    }
+
+    // Clouds drifting slowly
+    const cx = Math.floor((frame * 0.35) % 260) - 36;
+    const cloudCol = period === 'night' ? '#334155' : (season === 'invierno' ? '#cbd5e1' : '#f8fafc');
+    [[cx, 24], [(cx + 120) % 260 - 36, 18]].forEach(([x, y]) => {
+      px(x, y + 3, 24, 5, cloudCol);
+      px(x + 4, y, 14, 4, cloudCol);
+    });
+
+    // Lima hospital / palm skyline
+    const bCol = period === 'night' ? '#0f172a' : (season === 'verano' ? '#0284c7' : '#475569');
+    [[0,74,22],[22,64,20],[42,78,18],[156,72,22],[178,60,24],[202,75,22]].forEach(([bx,by,bw]) => {
+      px(bx, by, bw, 96 - by, bCol);
+      if (period === 'night') {
+        for (let wy = by + 4; wy < 90; wy += 6) {
+          px(bx + 4, wy, 3, 3, '#fde68a');
+          if (bw > 18) px(bx + 11, wy, 3, 3, '#bae6fd');
+        }
+      }
+    });
+    // Hospital crosses
+    px(30, 67, 4, 8, '#fda4af'); px(28, 69, 8, 4, '#fda4af');
+    px(188, 63, 4, 8, '#fda4af'); px(186, 65, 8, 4, '#fda4af');
+
+    // Ground according to Peru season
+    const groundMap = {
+      verano:    ['#22c55e', '#16a34a'],
+      otono:     ['#d97706', '#b45309'],
+      invierno:  ['#4b5563', '#374151'],
+      primavera: ['#4ade80', '#16a34a']
+    };
+    const [gTop, gBot] = groundMap[season];
+    px(0, 94, W, 6, gTop);
+    px(0, 100, W, 26, gBot);
+
+    // Season particles
+    if (season === 'primavera') {
+      for (let i = 0; i < 8; i++) {
+        const fx = (i * 31 + frame * 0.8) % W;
+        const fy = (i * 19 + frame * 0.5) % 95;
+        px(fx, fy, 3, 2, '#f9a8d4');
+      }
+    } else if (season === 'otono') {
+      for (let i = 0; i < 7; i++) {
+        const fx = (i * 35 + frame * 0.7) % W;
+        const fy = (i * 17 + frame * 0.9) % 95;
+        px(fx, fy, 3, 2, '#fb923c');
+      }
+    }
+  }
+
+  function drawDoctor(x, y, skinKey, role, pose, frame) {
+    const sk = SKIN_COLORS[skinKey] || SKIN_COLORS.luffy;
+    const bob = (pose === 'commuting_work' || pose === 'commuting_home')
+      ? ((frame % 4) < 2 ? -2 : 0)
+      : (pose === 'sleeping' ? 0 : ((frame % 16) < 8 ? 0 : -1));
+    const yy = y + bob;
+
+    if (pose === 'sleeping') {
+      // Cozy bed + sleeping face
+      px(x - 10, y + 18, 38, 12, '#475569');
+      px(x - 8, y + 14, 10, 6, '#f8fafc');
+      px(x, y + 16, 26, 10, role === 'rad' ? '#38bdf8' : '#f472b6');
+      px(x - 6, y + 10, 12, 10, '#fed7aa');
+      px(x - 6, y + 8, 12, 4, sk.hair);
+      px(x - 3, y + 15, 4, 1, '#0f172a'); // closed eye
+      // Floating Zzz
+      const zy = y + 4 - (frame % 12);
+      ctx.fillStyle = '#e0e7ff';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('z', x + 12, zy);
+      ctx.fillText('Z', x + 18, zy - 6);
+      return;
+    }
+
+    // Shadow
+    px(x - 1, y + 32, 18, 3, 'rgba(0,0,0,0.28)');
+
+    // Speed lines when commuting
+    if (pose === 'commuting_work' || pose === 'commuting_home') {
+      const dir = pose === 'commuting_work' ? -1 : 1;
+      for (let i = 0; i < 3; i++) {
+        px(x + (dir < 0 ? -12 - i * 4 : 20 + i * 4), yy + 10 + i * 6, 8, 2, '#fde047');
+      }
+    }
+
+    // Legs
+    const walk = (pose === 'commuting_work' || pose === 'commuting_home') && (frame % 4) < 2;
+    px(x + 2, yy + 24, 5, walk ? 7 : 8, sk.scrubs);
+    px(x + 9, yy + 24, 5, walk ? 8 : 7, sk.scrubs);
+    px(x + 1, yy + 31, 6, 2, '#1e293b');
+    px(x + 9, yy + 31, 6, 2, '#1e293b');
+
+    // Lab coat + scrubs
+    px(x, yy + 12, 16, 13, '#f8fafc');
+    px(x + 5, yy + 12, 6, 11, sk.scrubs);
+    // Arms
+    px(x - 3, yy + 13, 3, 9, '#f8fafc');
+    px(x + 16, yy + 13, 3, 9, '#f8fafc');
+    px(x - 3, yy + 21, 3, 3, '#fed7aa');
+    px(x + 16, yy + 21, 3, 3, '#fed7aa');
+
+    // Head
+    px(x + 1, yy, 14, 12, '#fed7aa');
+    px(x + 1, yy - 2, 14, 5, sk.hair);
+    // Hair/hat accents
+    if (sk.badge === 'straw') {
+      px(x - 3, yy - 1, 22, 3, sk.hat);
+      px(x + 1, yy - 5, 14, 4, sk.hat);
+      px(x + 1, yy - 2, 14, 2, sk.band);
+    } else if (sk.badge === 'spikes') {
+      px(x - 3, yy, 4, 4, sk.hair);
+      px(x - 4, yy + 4, 4, 3, sk.hair);
+      px(x + 15, yy, 4, 4, sk.hair);
+    } else if (sk.badge === 'antlers') {
+      px(x, yy - 7, 16, 6, sk.hat);
+      px(x + 2, yy - 5, 12, 2, sk.band);
+      px(x - 3, yy - 8, 3, 4, '#78350f');
+      px(x + 16, yy - 8, 3, 4, '#78350f');
+    } else if (sk.badge === 'headband') {
+      px(x + 1, yy - 2, 14, 2, sk.band);
+    } else if (sk.badge === 'pony') {
+      px(x + 14, yy + 2, 5, 8, sk.hair);
+    } else if (sk.badge === 'ears') {
+      px(x + 1, yy - 6, 4, 4, sk.hair);
+      px(x + 11, yy - 6, 4, 4, sk.hair);
+    }
+
+    // Eyes & smile
+    if (pose === 'waking') {
+      px(x + 4, yy + 6, 2, 1, '#0f172a');
+      px(x + 10, yy + 6, 2, 1, '#0f172a');
+      px(x + 7, yy + 9, 3, 2, '#f43f5e'); // yawn
+      // Coffee mug
+      px(x + 17, yy + 17, 5, 5, '#fef3c7');
+      px(x + 19, yy + 13 - (frame % 4), 1, 3, '#f8fafc');
+    } else {
+      px(x + 4, yy + 5, 2, 3, '#0f172a');
+      px(x + 10, yy + 5, 2, 3, '#0f172a');
+      px(x + 6, yy + 9, 4, 1, '#be123c');
+    }
+
+    // Role props
+    if (role === 'rad' && pose === 'working') {
+      // Glowing cyan chest X-ray tablet
+      px(x + 17, yy + 10, 12, 14, '#0f172a');
+      px(x + 18, yy + 11, 10, 12, '#38bdf8');
+      px(x + 22, yy + 13, 2, 8, '#e0f2fe');
+      px(x + 20, yy + 15, 6, 1, '#e0f2fe');
+      px(x + 20, yy + 18, 6, 1, '#e0f2fe');
+    } else if (role === 'ped') {
+      // Pink stethoscope
+      px(x + 4, yy + 12, 1, 6, '#f472b6');
+      px(x + 11, yy + 12, 1, 6, '#f472b6');
+      px(x + 5, yy + 17, 6, 1, '#f472b6');
+      if (pose === 'working') {
+        px(x - 10, yy + 11, 5, 4, '#fb7185');
+        px(x - 9, yy + 15, 3, 2, '#fb7185');
+      }
+    }
+  }
+
+  function drawHeart(x, y, col = '#f43f5e') {
+    px(x + 1, y, 2, 2, col); px(x + 5, y, 2, 2, col);
+    px(x, y + 2, 8, 3, col);
+    px(x + 1, y + 5, 6, 2, col);
+    px(x + 3, y + 7, 2, 1, col);
+  }
+
+  function drawWeatherOverlay(kind, frame) {
+    if (kind === 'rain') {
+      for (let i = 0; i < 24; i++) {
+        const rx = (i * 19 + frame * 3) % 224;
+        const ry = (i * 23 + frame * 6) % 126;
+        px(rx, ry, 1, 5, 'rgba(186,230,253,0.72)');
+      }
+    } else if (kind === 'cloud') {
+      px(0, 0, 224, 126, 'rgba(148,163,184,0.16)');
+    }
+  }
+
+  let animFrame = 0;
+  function renderHeroScene() {
+    animFrame++;
+    const now = getLimaNow();
+    const pvSeason = document.getElementById('pvSeason').value;
+    const pvTime = document.getElementById('pvTime').value;
+    const pvWeather = document.getElementById('pvWeather').value;
+    const pvSpecial = document.getElementById('pvSpecial').value;
+    const pvA = document.getElementById('pvAndres').value;
+    const pvC = document.getElementById('pvCinthya').value;
+
+    const season = pvSeason === 'auto' ? getPeruSeason(now) : pvSeason;
+    const period = pvTime === 'auto' ? getDayPeriod(now.getHours()) : pvTime;
+    const special = getSpecialEvent(now);
+
+    const aRes = resolveMemberState('andres', now);
+    const cRes = resolveMemberState('cinthya', now);
+    const homeWx = getCachedWx(state.sites.find(s => s.isHome) || state.sites[0]);
+    const wxKind = pvWeather === 'auto' ? (homeWx ? wmoInfo(homeWx.code).kind : (season === 'invierno' ? 'cloud' : 'clear')) : pvWeather;
+
+    const anyPreview = [pvSeason, pvTime, pvWeather, pvSpecial, pvA, pvC].some(v => v !== 'auto');
+    document.getElementById('previewTag').classList.toggle('show', anyPreview);
+
+    document.getElementById('heroClock').textContent = now.toLocaleTimeString('es-PE', { hour12: false });
+    document.getElementById('heroEnvBadge').textContent = `${getSeasonLabel(season)} · ${getPeriodLabel(period)}`;
+
+    drawSky(period, season, animFrame);
+
+    const banner = document.getElementById('specialBanner');
+    if (special === 'anniv') {
+      // Hugging couple under golden arcade ring & floating hearts
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(112, 74, 34, 0, Math.PI * 2); ctx.stroke();
+      drawDoctor(95, 62, state.profiles.andres.skin, 'rad', 'home', animFrame);
+      drawDoctor(112, 62, state.profiles.cinthya.skin, 'ped', 'home', animFrame);
+      drawHeart(108, 44 - (animFrame % 6), '#f43f5e');
+      drawHeart(86, 52 - ((animFrame + 3) % 6), '#fb7185');
+      drawHeart(130, 50 - ((animFrame + 1) % 6), '#f472b6');
+      const yrs = yearsBetween(state.anniversary, now);
+      banner.textContent = `❤️ ¡Feliz Aniversario${yrs > 0 ? ' #' + yrs : ''}! Juntos desde el 11/01/2020`;
+      banner.classList.add('show');
+    } else if (special === 'bday_andres' || special === 'bday_cinthya') {
+      const who = special === 'bday_andres' ? 'Andrés' : 'Cinthya';
+      const bdayDate = special === 'bday_andres' ? state.profiles.andres.birthday : state.profiles.cinthya.birthday;
+      const age = yearsBetween(bdayDate, now);
+      // Confetti
+      const cols = ['#fde047', '#f472b6', '#38bdf8', '#4ade80'];
+      for (let i = 0; i < 16; i++) {
+        px((i * 17 + animFrame) % 224, (i * 13 + animFrame * 1.4) % 95, 3, 3, cols[i % 4]);
+      }
+      // Cake in center
+      px(103, 82, 18, 12, '#fef3c7');
+      px(103, 85, 18, 3, '#f472b6');
+      px(111, 76, 2, 6, '#38bdf8');
+      px(111, 73, 2, 3, (animFrame % 4) < 2 ? '#fde047' : '#fb923c');
+      drawDoctor(74, 62, state.profiles.andres.skin, 'rad', 'home', animFrame);
+      drawDoctor(132, 62, state.profiles.cinthya.skin, 'ped', 'home', animFrame);
+      banner.textContent = `🎂 ¡Feliz Cumpleaños ${who}${age > 0 ? ' (' + age + ' años)' : ''}! 🎉`;
+      banner.classList.add('show');
+    } else {
+      banner.classList.remove('show');
+      const bothHome = (aRes.mode === 'home' && cRes.mode === 'home');
+      if (bothHome) {
+        // Cozy house behind them
+        px(78, 52, 68, 42, '#fef3c7');
+        px(72, 46, 80, 10, '#ef4444');
+        px(104, 70, 16, 24, '#92400e');
+        drawDoctor(84, 62, state.profiles.andres.skin, 'rad', aRes.mode, animFrame);
+        drawDoctor(124, 62, state.profiles.cinthya.skin, 'ped', cRes.mode, animFrame);
+      } else {
+        drawDoctor(46, 62, state.profiles.andres.skin, 'rad', aRes.mode, animFrame);
+        drawDoctor(160, 62, state.profiles.cinthya.skin, 'ped', cRes.mode, animFrame);
+        // Divider dashed line if at different places
+        if (aRes.site.id !== cRes.site.id) {
+          for (let dy = 38; dy < 96; dy += 6) px(112, dy, 1, 3, 'rgba(255,255,255,0.28)');
+        }
+      }
+    }
+
+    drawWeatherOverlay(wxKind, animFrame);
+  }
+
+  // ---------------- RENDER UI ----------------
+  function renderWeatherViews() {
+    const home = state.sites.find(s => s.isHome) || state.sites[0];
+    const hw = getCachedWx(home);
+    if (hw) {
+      const info = wmoInfo(hw.code);
+      document.getElementById('homeWxTemp').textContent = `${hw.temp}°C`;
+      document.getElementById('homeWxFeel').textContent = `ST ${hw.feel}°C`;
+      document.getElementById('homeWxDesc').textContent = `${info.icon} ${info.label} · Hum. ${hw.hum}%`;
+    } else {
+      document.getElementById('homeWxDesc').textContent = 'Sin conexión de clima';
+    }
+    renderPersonCards();
+  }
+
+  function renderPersonCards() {
+    const now = getLimaNow();
+    const todayStr = toDateStr(now);
+    const wrap = document.getElementById('personCards');
+    const me = getMyMember();
+
+    wrap.innerHTML = ['andres', 'cinthya'].map(member => {
+      const prof = state.profiles[member];
+      const res = resolveMemberState(member, now);
+      const meta = MODE_META[res.mode] || MODE_META.home;
+      const wx = getCachedWx(res.site);
+      const wInfo = wx ? wmoInfo(wx.code) : null;
+      const shiftsToday = getTodayShifts(member, todayStr);
+      const shiftLine = res.activeShift
+        ? `En turno: ${res.activeShift.start}–${res.activeShift.end}${res.activeShift.note ? ' · ' + res.activeShift.note : ''}`
+        : shiftsToday.length
+          ? `Hoy: ${shiftsToday.map(s => `${s.start}–${s.end}`).join(', ')}`
+          : 'Sin turnos programados hoy';
+      const stMode = state.status[member]?.mode || 'auto';
+
+      const isMeTag = me === member ? ' <span style="font-size:0.65rem;color:#fbbf24;">(Tú)</span>' : '';
+      return `
+        <div class="person-card ${member}">
+          <div class="person-head">
+            <div>
+              <div class="person-name">Dr${member === 'cinthya' ? 'a' : ''}. ${prof.name}${isMeTag} <span class="role-tag">${prof.role}</span></div>
+            </div>
+            <span class="status-chip ${meta.cls}">${meta.emoji} ${meta.label}</span>
+          </div>
+          <div class="person-meta">
+            <div>
+              <div class="person-site">📍 ${escapeHtml(res.site.name)} <span class="muted">(${escapeHtml(res.site.district)})</span></div>
+              <div class="person-shift">${escapeHtml(shiftLine)}</div>
+            </div>
+            <div class="wx-mini">
+              <div class="wx-temp">${wx ? `${wInfo.icon} ${wx.temp}°` : '--°C'}</div>
+              <div class="wx-feel">${wx ? `ST ${wx.feel}°C` : 'Clima…'}</div>
+            </div>
+          </div>
+          <div class="quick-row">
+            ${[
+              ['auto', 'Auto'],
+              ['working', '🏥 Trab.'],
+              ['commuting_work', '🚗 Viaje'],
+              ['commuting_home', '🏡 A casa'],
+              ['home', '🛋️ Casa']
+            ].map(([mKey, lbl]) => `
+              <button class="qbtn ${stMode === mKey ? 'active' : ''}" data-qmember="${member}" data-qmode="${mKey}">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    wrap.querySelectorAll('.qbtn').forEach(btn => {
+      btn.onclick = () => updateQuickStatus(btn.dataset.qmember, btn.dataset.qmode);
+    });
+  }
+
+  function updateQuickStatus(member, mode) {
+    const now = getLimaNow();
+    const home = state.sites.find(s => s.isHome) || state.sites[0];
+    const activeShift = getActiveShift(member, now);
+    let siteId = state.status[member]?.siteId || home.id;
+    if (mode === 'working') {
+      siteId = activeShift ? activeShift.siteId : (state.sites.find(s => !s.isHome)?.id || home.id);
+    } else if (mode === 'home' || mode === 'commuting_home') {
+      siteId = home.id;
+    }
+    state.status[member] = {
+      mode, siteId, note: '',
+      updatedAt: Date.now(), updatedBy: getMyMember()
+    };
+    renderPersonCards();
+    renderCoupleSummary();
+    syncStatus(member);
+    refreshAllWeather(false);
+    toast(`Estado de ${state.profiles[member].name}: ${mode === 'auto' ? 'Automático' : MODE_META[mode].label}`);
+  }
+
+  function renderCoupleSummary() {
+    const now = getLimaNow();
+    document.getElementById('todayDateLbl').textContent = now.toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short' });
+    const a = resolveMemberState('andres', now);
+    const c = resolveMemberState('cinthya', now);
+    const el = document.getElementById('coupleSummaryText');
+    if (a.mode === 'home' && c.mode === 'home') {
+      el.innerHTML = '💚 <strong>¡Ambos están en casa!</strong> Tiempo en familia en Santiago de Surco.';
+    } else if (a.mode === 'commuting_home' || c.mode === 'commuting_home') {
+      const who = a.mode === 'commuting_home' ? 'Andrés' : 'Cinthya';
+      el.innerHTML = `🚗 <strong>${who} está yendo a casa</strong> (Surco).`;
+    } else {
+      el.innerHTML = `Andrés: <strong>${MODE_META[a.mode].label}</strong> en ${escapeHtml(a.site.name)}<br/>Cinthya: <strong>${MODE_META[c.mode].label}</strong> en ${escapeHtml(c.site.name)}`;
+    }
+  }
+
+  // ---------------- CALENDAR & SHIFTS ----------------
+  function renderCalendar() {
+    const monthDate = new Date(calYear, calMonth, 1);
+    document.getElementById('calMonthLbl').textContent = monthDate.toLocaleDateString('es-PE', { month: 'long', year: 'numeric' });
+    const firstDow = (monthDate.getDay() + 6) % 7; // Mon=0
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const prevDays = new Date(calYear, calMonth, 0).getDate();
+    const todayStr = toDateStr(getLimaNow());
+    const grid = document.getElementById('calGrid');
+    const cells = [];
+
+    for (let i = firstDow - 1; i >= 0; i--) {
+      cells.push({ d: new Date(calYear, calMonth - 1, prevDays - i), other: true });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      cells.push({ d: new Date(calYear, calMonth, d), other: false });
+    }
+    while (cells.length % 7 !== 0) {
+      cells.push({ d: new Date(calYear, calMonth + 1, cells.length - firstDow - daysInMonth + 1), other: true });
+    }
+
+    grid.innerHTML = cells.map(({ d, other }) => {
+      const ds = toDateStr(d);
+      const hasA = state.shifts.some(s => s.date === ds && s.memberId === 'andres');
+      const hasC = state.shifts.some(s => s.date === ds && s.memberId === 'cinthya');
+      const mmdd = ds.slice(5);
+      const sp = (state.anniversary?.slice(5) === mmdd) ? '❤️'
+        : (state.profiles.andres.birthday?.slice(5) === mmdd || state.profiles.cinthya.birthday?.slice(5) === mmdd) ? '🎂' : '';
+      return `
+        <div class="cal-cell ${other ? 'other' : ''} ${ds === todayStr ? 'today' : ''} ${ds === selectedDate ? 'selected' : ''}" data-ds="${ds}">
+          <div>${d.getDate()}</div>
+          <div class="cal-dots">${hasA ? '<span class="dot a"></span>' : ''}${hasC ? '<span class="dot c"></span>' : ''}</div>
+          ${sp ? `<span class="cal-em">${sp}</span>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.cal-cell').forEach(cell => {
+      cell.onclick = () => {
+        selectedDate = cell.dataset.ds;
+        renderCalendar();
+        renderDayShifts();
+      };
+    });
+
+    // Monthly hour totals
+    const prefix = `${calYear}-${pad2(calMonth + 1)}`;
+    let minA = 0, minC = 0;
+    state.shifts.filter(s => s.date.startsWith(prefix)).forEach(sh => {
+      if (sh.memberId === 'andres') minA += shiftDurationMin(sh);
+      else minC += shiftDurationMin(sh);
+    });
+    document.getElementById('statHoursAndres').textContent = `${Math.round(minA / 60)} h`;
+    document.getElementById('statHoursCinthya').textContent = `${Math.round(minC / 60)} h`;
+  }
+
+  function renderDayShifts() {
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    document.getElementById('selectedDateLbl').textContent = dt.toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'long' });
+    const list = state.shifts.filter(s => s.date === selectedDate).sort((a, b) => a.start.localeCompare(b.start));
+    const el = document.getElementById('dayShiftsList');
+    if (!list.length) {
+      el.innerHTML = '<div class="muted" style="text-align:center;padding:12px;">No hay turnos registrados este día. Pulsa <strong>+ Turno</strong> para agregar.</div>';
+      return;
+    }
+    el.innerHTML = list.map(sh => {
+      const site = state.sites.find(s => s.id === sh.siteId);
+      const overnight = hhmmToMin(sh.end) <= hhmmToMin(sh.start);
+      return `
+        <div class="shift-item ${sh.memberId}">
+          <div>
+            <div style="font-weight:800;font-size:0.86rem;">${sh.memberId === 'andres' ? 'Dr. Andrés' : 'Dra. Cinthya'} · ${sh.start}–${sh.end} ${overnight ? '<span style="color:#fde047;font-size:0.7rem;">(+1d)</span>' : ''}</div>
+            <div class="muted">📍 ${escapeHtml(site?.name || 'Sede')}${sh.note ? ' · ' + escapeHtml(sh.note) : ''}</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" data-edit="${sh.id}">Editar</button>
+        </div>
+      `;
+    }).join('');
+    el.querySelectorAll('[data-edit]').forEach(btn => {
+      btn.onclick = () => openShiftModal(btn.dataset.edit);
+    });
+  }
+
+  function openShiftModal(shiftId = null) {
+    const modal = document.getElementById('shiftModal');
+    const siteSel = document.getElementById('shSite');
+    siteSel.innerHTML = state.sites.filter(s => !s.isHome).concat(state.sites.filter(s => s.isHome)).map(s =>
+      `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.district)})</option>`
+    ).join('');
+    if (shiftId) {
+      const sh = state.shifts.find(s => s.id === shiftId);
+      if (!sh) return;
+      document.getElementById('shiftModalTitle').textContent = 'Editar turno';
+      document.getElementById('shId').value = sh.id;
+      document.getElementById('shMember').value = sh.memberId;
+      document.getElementById('shDate').value = sh.date;
+      document.getElementById('shSite').value = sh.siteId;
+      document.getElementById('shStart').value = sh.start;
+      document.getElementById('shEnd').value = sh.end;
+      document.getElementById('shNote').value = sh.note || '';
+      document.getElementById('repeatGroup').style.display = 'none';
+      document.getElementById('deleteShiftBtn').style.display = 'inline-flex';
+    } else {
+      document.getElementById('shiftModalTitle').textContent = 'Nuevo turno';
+      document.getElementById('shId').value = '';
+      document.getElementById('shMember').value = getMyMember();
+      document.getElementById('shDate').value = selectedDate;
+      document.getElementById('shStart').value = '07:00';
+      document.getElementById('shEnd').value = '19:00';
+      document.getElementById('shNote').value = '';
+      document.getElementById('shRepeat').value = 'none';
+      document.getElementById('repeatGroup').style.display = 'block';
+      document.getElementById('deleteShiftBtn').style.display = 'none';
+    }
+    updateOvernightHint();
+    modal.classList.add('open');
+  }
+
+  function updateOvernightHint() {
+    const s = hhmmToMin(document.getElementById('shStart').value);
+    const e = hhmmToMin(document.getElementById('shEnd').value);
+    const el = document.getElementById('overnightHint');
+    el.textContent = e <= s ? '🌙 Guardia nocturna: termina al día siguiente (+1 día).' : '';
+  }
+
+  async function saveShiftFromModal() {
+    const id = document.getElementById('shId').value;
+    const memberId = document.getElementById('shMember').value;
+    const date = document.getElementById('shDate').value;
+    const siteId = document.getElementById('shSite').value;
+    const start = document.getElementById('shStart').value;
+    const end = document.getElementById('shEnd').value;
+    const note = document.getElementById('shNote').value.trim();
+    const repeat = document.getElementById('shRepeat').value;
+    if (!date || !start || !end) { toast('Completa fecha y horas'); return; }
+
+    const datesToSave = [date];
+    if (!id && repeat === 'weekly_month') {
+      const [y, m, d] = date.split('-').map(Number);
+      const last = new Date(y, m, 0).getDate();
+      for (let nd = d + 7; nd <= last; nd += 7) datesToSave.push(`${y}-${pad2(m)}-${pad2(nd)}`);
+    } else if (!id && repeat === 'weekdays_week') {
+      const [y, m, d] = date.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const mon = new Date(y, m - 1, d - ((dt.getDay() + 6) % 7));
+      for (let i = 0; i < 5; i++) {
+        const nd = toDateStr(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
+        if (!datesToSave.includes(nd)) datesToSave.push(nd);
+      }
+    }
+
+    for (const ds of datesToSave) {
+      const shId = id && ds === date ? id : `sh_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const obj = { id: shId, memberId, date: ds, siteId, start, end, note, updatedAt: Date.now(), updatedBy: getMyMember() };
+      const idx = state.shifts.findIndex(x => x.id === shId);
+      if (idx >= 0) state.shifts[idx] = obj;
+      else state.shifts.push(obj);
+      await syncShiftUpsert(obj);
+    }
+
+    document.getElementById('shiftModal').classList.remove('open');
+    renderCalendar(); renderDayShifts(); renderPersonCards(); renderCoupleSummary();
+    toast(datesToSave.length > 1 ? `✅ ${datesToSave.length} turnos guardados` : '✅ Turno guardado');
+  }
+
+  // ---------------- SITES ----------------
+  function renderSitesList() {
+    const el = document.getElementById('sitesList');
+    el.innerHTML = state.sites.map(s => {
+      const wx = getCachedWx(s);
+      const wi = wx ? wmoInfo(wx.code) : null;
+      return `
+        <div class="site-item">
+          <div>
+            <div style="font-weight:800;font-size:0.86rem;">${s.isHome ? '🏡 ' : '🏥 '}${escapeHtml(s.name)}</div>
+            <div class="muted">${escapeHtml(s.district)}${s.address ? ' · ' + escapeHtml(s.address) : ''}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="text-align:right;font-size:0.78rem;">
+              <strong>${wx ? `${wi.icon} ${wx.temp}°` : '--'}</strong>
+              <div class="muted" style="font-size:0.65rem;">${wx ? `ST ${wx.feel}°` : ''}</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" data-editsite="${s.id}">✎</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    el.querySelectorAll('[data-editsite]').forEach(btn => {
+      btn.onclick = () => openSiteModal(btn.dataset.editsite);
+    });
+  }
+
+  function openSiteModal(siteId = null) {
+    const distSel = document.getElementById('stDistrict');
+    distSel.innerHTML = DISTRICTS.map(d => `<option value="${escapeHtml(d.name)}">${escapeHtml(d.name)}</option>`).join('');
+    if (siteId) {
+      const s = state.sites.find(x => x.id === siteId);
+      if (!s) return;
+      document.getElementById('siteModalTitle').textContent = 'Editar sede';
+      document.getElementById('stId').value = s.id;
+      document.getElementById('stName').value = s.name;
+      document.getElementById('stDistrict').value = s.district;
+      document.getElementById('stAddr').value = s.address || '';
+      document.getElementById('stLat').value = s.lat;
+      document.getElementById('stLon').value = s.lon;
+      document.getElementById('deleteSiteBtn').style.display = s.isHome ? 'none' : 'inline-flex';
+    } else {
+      document.getElementById('siteModalTitle').textContent = 'Nueva sede';
+      document.getElementById('stId').value = '';
+      document.getElementById('stName').value = '';
+      document.getElementById('stAddr').value = '';
+      const def = DISTRICTS[0];
+      document.getElementById('stDistrict').value = def.name;
+      document.getElementById('stLat').value = def.lat;
+      document.getElementById('stLon').value = def.lon;
+      document.getElementById('deleteSiteBtn').style.display = 'none';
+    }
+    document.getElementById('siteModal').classList.add('open');
+  }
+
+  // ---------------- SETTINGS & EXPORT ----------------
+  function renderSettingsUI() {
+    const me = getMyMember();
+    document.getElementById('meAndresBtn').classList.toggle('active', me === 'andres');
+    document.getElementById('meCinthyaBtn').classList.toggle('active', me === 'cinthya');
+    document.getElementById('skinAndres').value = state.profiles.andres.skin || 'luffy';
+    document.getElementById('skinCinthya').value = state.profiles.cinthya.skin || 'chopper';
+    document.getElementById('dateAnniv').value = state.anniversary || '2020-01-11';
+    document.getElementById('dateBdayA').value = state.profiles.andres.birthday || '1989-11-17';
+    document.getElementById('dateBdayC').value = state.profiles.cinthya.birthday || '1990-05-10';
+
+    const cfgBundle = getActiveFirebaseConfig();
+    document.getElementById('cfgFamilyId').value = cfgBundle.familyId || 'paredes-leon-2026';
+    document.getElementById('cfgPin').value = cfgBundle.pin || '';
+    if (cfgBundle.firebaseConfig?.apiKey) {
+      document.getElementById('cfgJsonInput').value = JSON.stringify(cfgBundle.firebaseConfig, null, 2);
+    }
+  }
+
+  function exportIcs() {
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TurnoPixel//ES', 'CALSCALE:GREGORIAN'];
+    state.shifts.forEach(sh => {
+      const site = state.sites.find(s => s.id === sh.siteId);
+      const [y, m, d] = sh.date.split('-').map(Number);
+      const [shH, shM] = sh.start.split(':').map(Number);
+      const [enH, enM] = sh.end.split(':').map(Number);
+      const startDt = new Date(y, m - 1, d, shH, shM);
+      const endDt = new Date(y, m - 1, d + (hhmmToMin(sh.end) <= hhmmToMin(sh.start) ? 1 : 0), enH, enM);
+      const fmt = (dt) => `${dt.getFullYear()}${pad2(dt.getMonth()+1)}${pad2(dt.getDate())}T${pad2(dt.getHours())}${pad2(dt.getMinutes())}00`;
+      lines.push(
+        'BEGIN:VEVENT',
+        `UID:${sh.id}@turnopixel`,
+        `DTSTART;TZID=America/Lima:${fmt(startDt)}`,
+        `DTEND;TZID=America/Lima:${fmt(endDt)}`,
+        `SUMMARY:${sh.memberId === 'andres' ? 'Andrés' : 'Cinthya'} - ${site?.name || 'Turno'}`,
+        `DESCRIPTION:${sh.note || ''}`,
+        `LOCATION:${site?.name || ''}, ${site?.district || 'Lima'}`,
+        'END:VEVENT'
+      );
+    });
+    lines.push('END:VCALENDAR');
+    downloadBlob(new Blob([lines.join('\r\n')], { type: 'text/calendar' }), 'turnopixel-horarios.ics');
+    toast('Archivo .ics descargado');
+  }
+
+  function downloadBlob(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function refreshAllUI() {
+    renderPersonCards();
+    renderCoupleSummary();
+    renderCalendar();
+    renderDayShifts();
+    renderSitesList();
+    renderSettingsUI();
+  }
+
+  // ---------------- WIRE EVENTS ----------------
+  document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  document.getElementById('syncPill').onclick = () => switchTab('settings');
+  document.getElementById('fbBannerBtn').onclick = () => {
+    switchTab('settings');
+    document.getElementById('firebaseSettingsCard').scrollIntoView({ behavior: 'smooth' });
+  };
+
+  document.getElementById('pvResetBtn').onclick = () => {
+    ['pvSpecial','pvSeason','pvTime','pvWeather','pvAndres','pvCinthya'].forEach(id => {
+      document.getElementById(id).value = 'auto';
+    });
+    renderHeroScene();
+  };
+
+  document.getElementById('prevMonthBtn').onclick = () => {
+    calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; }
+    renderCalendar();
+  };
+  document.getElementById('nextMonthBtn').onclick = () => {
+    calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderCalendar();
+  };
+  document.getElementById('addShiftBtn').onclick = () => openShiftModal();
+  document.getElementById('closeShiftModal').onclick = () => document.getElementById('shiftModal').classList.remove('open');
+  document.querySelectorAll('.tpl-btn').forEach(btn => {
+    btn.onclick = () => {
+      const [s, e] = btn.dataset.tpl.split(',');
+      document.getElementById('shStart').value = s;
+      document.getElementById('shEnd').value = e;
+      updateOvernightHint();
+    };
+  });
+  document.getElementById('shStart').oninput = updateOvernightHint;
+  document.getElementById('shEnd').oninput = updateOvernightHint;
+  document.getElementById('saveShiftBtn').onclick = saveShiftFromModal;
+  document.getElementById('deleteShiftBtn').onclick = async () => {
+    const id = document.getElementById('shId').value;
+    if (!id) return;
+    state.shifts = state.shifts.filter(s => s.id !== id);
+    await syncShiftDelete(id);
+    document.getElementById('shiftModal').classList.remove('open');
+    renderCalendar(); renderDayShifts(); renderPersonCards(); renderCoupleSummary();
+    toast('Turno eliminado');
+  };
+
+  document.getElementById('refreshWxBtn').onclick = () => { refreshAllWeather(true); toast('Actualizando clima de Lima…'); };
+  document.getElementById('addSiteBtn').onclick = () => openSiteModal();
+  document.getElementById('closeSiteModal').onclick = () => document.getElementById('siteModal').classList.remove('open');
+  document.getElementById('stDistrict').onchange = (e) => {
+    const found = DISTRICTS.find(d => d.name === e.target.value);
+    if (found) {
+      document.getElementById('stLat').value = found.lat;
+      document.getElementById('stLon').value = found.lon;
+    }
+  };
+  document.getElementById('saveSiteBtn').onclick = async () => {
+    const id = document.getElementById('stId').value || `site_${Date.now()}`;
+    const name = document.getElementById('stName').value.trim();
+    const district = document.getElementById('stDistrict').value;
+    const address = document.getElementById('stAddr').value.trim();
+    const lat = parseFloat(document.getElementById('stLat').value);
+    const lon = parseFloat(document.getElementById('stLon').value);
+    if (!name || isNaN(lat) || isNaN(lon)) { toast('Completa nombre y coordenadas'); return; }
+    const existing = state.sites.find(s => s.id === id);
+    const obj = { id, name, district, address, lat, lon, isHome: existing?.isHome || false };
+    if (existing) Object.assign(existing, obj);
+    else state.sites.push(obj);
+    await syncFamilyMeta();
+    document.getElementById('siteModal').classList.remove('open');
+    refreshAllWeather(true);
+    toast('Sede guardada');
+  };
+  document.getElementById('deleteSiteBtn').onclick = async () => {
+    const id = document.getElementById('stId').value;
+    state.sites = state.sites.filter(s => s.id !== id);
+    await syncFamilyMeta();
+    document.getElementById('siteModal').classList.remove('open');
+    renderSitesList();
+    toast('Sede eliminada');
+  };
+
+  document.getElementById('meAndresBtn').onclick = () => setMyMember('andres');
+  document.getElementById('meCinthyaBtn').onclick = () => setMyMember('cinthya');
+  document.getElementById('skinAndres').onchange = (e) => { state.profiles.andres.skin = e.target.value; syncFamilyMeta(); };
+  document.getElementById('skinCinthya').onchange = (e) => { state.profiles.cinthya.skin = e.target.value; syncFamilyMeta(); };
+  document.getElementById('saveDatesBtn').onclick = () => {
+    state.anniversary = document.getElementById('dateAnniv').value;
+    state.profiles.andres.birthday = document.getElementById('dateBdayA').value;
+    state.profiles.cinthya.birthday = document.getElementById('dateBdayC').value;
+    syncFamilyMeta(); renderCalendar(); toast('Fechas especiales actualizadas');
+  };
+
+  document.getElementById('saveFbBtn').onclick = () => {
+    try {
+      const fbObj = parseFirebaseConfigInput(document.getElementById('cfgJsonInput').value);
+      const familyId = document.getElementById('cfgFamilyId').value.trim() || 'paredes-leon-2026';
+      const pin = document.getElementById('cfgPin').value.trim();
+      localStorage.setItem(LS_FB_KEY, JSON.stringify({ familyId, pin, firebaseConfig: fbObj }));
+      toast('Configuración guardada, conectando…');
+      initFirebase();
+    } catch (e) {
+      toast('JSON inválido: ' + e.message);
+    }
+  };
+  document.getElementById('pushLocalBtn').onclick = pushAllLocalToFirebase;
+  document.getElementById('clearFbOverrideBtn').onclick = () => {
+    localStorage.removeItem(LS_FB_KEY);
+    toast('Usando firebase-config.js del repositorio');
+    initFirebase();
+  };
+
+  document.getElementById('exportJsonBtn').onclick = () => {
+    downloadBlob(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), 'turnopixel-respaldo.json');
+  };
+  document.getElementById('importJsonBtn').onclick = () => document.getElementById('importJsonFile').click();
+  document.getElementById('importJsonFile').onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        state = { ...defaultState(), ...parsed };
+        saveLocalState();
+        refreshAllUI();
+        if (fbReady) await pushAllLocalToFirebase();
+        toast('Respaldo importado');
+      } catch { toast('Archivo JSON no válido'); }
+    };
+    reader.readAsText(f);
+  };
+  document.getElementById('exportIcsBtn').onclick = exportIcs;
+
+  // PWA Install Prompt & Service Worker
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    document.getElementById('installPwaBtn').style.display = 'inline-flex';
+  });
+  document.getElementById('installPwaBtn').onclick = async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    document.getElementById('installPwaBtn').style.display = 'none';
+  };
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // ---------------- BOOT ----------------
+  refreshAllUI();
+  refreshAllWeather(false);
+  initFirebase();
+  renderHeroScene();
+  setInterval(renderHeroScene, 220);
+  setInterval(() => refreshAllWeather(false), 10 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
