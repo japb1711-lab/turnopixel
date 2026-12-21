@@ -1292,12 +1292,19 @@
   }
   function wmoInfo(code) {
     if (code === 0) return { label: 'Despejado', icon: '☀️', kind: 'clear' };
-    if ([1, 2].includes(code)) return { label: 'Parc. nublado', icon: '⛅', kind: 'clear' };
+    if ([1, 2].includes(code)) return { label: 'Parc. nublado', icon: '⛅', kind: 'partly' };
     if (code === 3) return { label: 'Nublado', icon: '☁️', kind: 'cloud' };
     if ([45, 48].includes(code)) return { label: 'Neblina', icon: '🌫️', kind: 'cloud' };
     if ([51,53,55,56,57,61,63,65,80,81,82].includes(code)) return { label: 'Garúa / Lluvia', icon: '🌧️', kind: 'rain' };
     if ([95,96,99].includes(code)) return { label: 'Tormenta', icon: '⛈️', kind: 'rain' };
     return { label: 'Templado', icon: '🌤️', kind: 'clear' };
+  }
+
+  function resolveSiteWxKind(site, pvWeather, season) {
+    if (pvWeather !== 'auto') return pvWeather;
+    const wx = getCachedWx(site);
+    if (wx) return wmoInfo(wx.code).kind;
+    return season === 'invierno' ? 'cloud' : 'clear';
   }
   async function fetchWeatherForSite(site, force = false) {
     if (!site) return null;
@@ -1611,7 +1618,7 @@
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   }
 
-  function drawSky(period, season, frame) {
+  function drawSky(period, season, frame, drawCelestial = true) {
     const W = 224, H = 126;
     const skies = {
       morning: {
@@ -1650,20 +1657,23 @@
         if ((frame + i * 3) % 10 < 7) px(sx, sy, 2, 2, '#fef9c3');
       });
     }
-    if (period === 'night') {
-      px(184, 16, 14, 14, '#fef08a');
-      px(188, 14, 12, 12, c1);
-    } else if (period === 'sunset') {
-      px(98, 60, 28, 16, '#fde047');
-      px(102, 56, 20, 4, '#fef08a');
-    } else {
-      const sx = period === 'morning' ? 28 : 176;
-      const sy = period === 'morning' ? 20 : 18;
-      px(sx, sy, 16, 16, '#fde047');
-      px(sx + 2, sy - 2, 12, 2, '#fef08a');
-      px(sx + 2, sy + 16, 12, 2, '#fef08a');
-      px(sx - 2, sy + 2, 2, 12, '#fef08a');
-      px(sx + 16, sy + 2, 2, 12, '#fef08a');
+
+    if (drawCelestial) {
+      if (period === 'night') {
+        px(184, 16, 14, 14, '#fef08a');
+        px(188, 14, 12, 12, c1);
+      } else if (period === 'sunset') {
+        px(98, 60, 28, 16, '#fde047');
+        px(102, 56, 20, 4, '#fef08a');
+      } else {
+        const sx = period === 'morning' ? 28 : 176;
+        const sy = period === 'morning' ? 20 : 18;
+        px(sx, sy, 16, 16, '#fde047');
+        px(sx + 2, sy - 2, 12, 2, '#fef08a');
+        px(sx + 2, sy + 16, 12, 2, '#fef08a');
+        px(sx - 2, sy + 2, 2, 12, '#fef08a');
+        px(sx + 16, sy + 2, 2, 12, '#fef08a');
+      }
     }
 
     const cx = Math.floor((frame * 0.35) % 260) - 36;
@@ -1711,6 +1721,8 @@
         px(fx, fy, 3, 2, '#fb923c');
       }
     }
+
+    return c1;
   }
 
   function drawMiniHouse(x, period) {
@@ -2072,16 +2084,74 @@
     px(x + 3, y + 7, 2, 1, col);
   }
 
-  function drawWeatherOverlay(kind, frame) {
+  function drawWeatherSkyHalf(kind, period, xStart, width, frame, skyTopColor = '#172554', drawCelestial = true) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(xStart, 0, width, 126);
+    ctx.clip();
+
     if (kind === 'rain') {
-      for (let i = 0; i < 24; i++) {
-        const rx = (i * 19 + frame * 3) % 224;
+      px(xStart, 0, width, 94, period === 'night' ? 'rgba(15,23,42,0.32)' : 'rgba(51,65,85,0.44)');
+      px(xStart, 94, width, 32, 'rgba(15,23,42,0.16)');
+      const cDark = period === 'night' ? '#334155' : '#475569';
+      const cTop = period === 'night' ? '#475569' : '#64748b';
+      const span = width + 36;
+      const wrap = (v) => ((v % span) + span) % span;
+      const drift = Math.floor(frame * 0.25);
+      [[xStart + wrap(drift + 18) - 28, 20], [xStart + wrap(drift + 74) - 28, 14]].forEach(([cx, cy]) => {
+        px(cx, cy + 3, 28, 6, cDark);
+        px(cx + 4, cy, 18, 4, cTop);
+      });
+    } else if (kind === 'cloud') {
+      px(xStart, 0, width, 94, period === 'night' ? 'rgba(30,41,59,0.22)' : 'rgba(100,116,139,0.28)');
+      const cCloud = period === 'night' ? '#475569' : '#cbd5e1';
+      px(xStart + 18, 22, 26, 6, cCloud);
+      px(xStart + 22, 19, 16, 4, cCloud);
+    } else if (drawCelestial) {
+      // Posicionados lejos del reloj (izq.), del badge superior (der.) y sobre los techos
+      const sx = xStart === 0 ? 64 : 144;
+      const sy = period === 'sunset' ? 36 : 22;
+      if (period === 'night') {
+        px(sx, sy, 12, 12, '#fef08a');
+        px(sx + 4, sy - 2, 10, 10, skyTopColor);
+      } else {
+        px(sx, sy, 14, 14, '#fde047');
+        px(sx + 2, sy - 2, 10, 2, '#fef08a');
+        px(sx + 2, sy + 14, 10, 2, '#fef08a');
+        px(sx - 2, sy + 2, 2, 10, '#fef08a');
+        px(sx + 14, sy + 2, 2, 10, '#fef08a');
+      }
+      if (kind === 'partly') {
+        const pCol = period === 'night' ? '#64748b' : '#f8fafc';
+        const pShade = period === 'night' ? '#475569' : '#e2e8f0';
+        px(sx + 3, sy + 8, 20, 6, pCol);
+        px(sx + 7, sy + 5, 11, 4, pCol);
+        px(sx + 3, sy + 13, 20, 1, pShade);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawWeatherOverlay(kind, frame, xStart = 0, width = 224) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(xStart, 0, width, 126);
+    ctx.clip();
+
+    if (kind === 'rain') {
+      px(xStart, 0, width, 126, 'rgba(100,116,139,0.12)');
+      const dropCount = Math.max(10, Math.round(24 * (width / 224)));
+      for (let i = 0; i < dropCount; i++) {
+        const rx = xStart + ((i * 19 + frame * 3) % width);
         const ry = (i * 23 + frame * 6) % 126;
-        px(rx, ry, 1, 5, 'rgba(186,230,253,0.72)');
+        px(rx, ry, 1, 5, 'rgba(186,230,253,0.78)');
       }
     } else if (kind === 'cloud') {
-      px(0, 0, 224, 126, 'rgba(148,163,184,0.16)');
+      px(xStart, 0, width, 126, 'rgba(148,163,184,0.18)');
     }
+
+    ctx.restore();
   }
 
   let animFrame = 0;
@@ -2114,8 +2184,14 @@
       lastAutoStateKey = curStateKey;
     }
 
-    const homeWx = getCachedWx(state.sites.find(s => s.isHome) || state.sites[0]);
-    const wxKind = pvWeather === 'auto' ? (homeWx ? wmoInfo(homeWx.code).kind : (season === 'invierno' ? 'cloud' : 'clear')) : pvWeather;
+    const aAtHome = aRes.mode === 'home' || aRes.mode === 'waking';
+    const cAtHome = cRes.mode === 'home' || cRes.mode === 'waking';
+    const isSplit = !special && !(aAtHome && cAtHome) && aRes.site.id !== cRes.site.id;
+
+    const homeSite = state.sites.find(s => s.isHome) || state.sites[0];
+    const aWxKind = resolveSiteWxKind(aRes.site, pvWeather, season);
+    const cWxKind = resolveSiteWxKind(cRes.site, pvWeather, season);
+    const sharedWxKind = resolveSiteWxKind((!special && aRes.site.id === cRes.site.id) ? aRes.site : homeSite, pvWeather, season);
 
     const anyPreview = [pvSeason, pvTime, pvWeather, pvSpecial, pvA, pvC].some(v => v !== 'auto');
     document.getElementById('previewTag').classList.toggle('show', anyPreview);
@@ -2123,7 +2199,13 @@
     document.getElementById('heroClock').textContent = now.toLocaleTimeString('es-PE', { hour12: false });
     document.getElementById('heroEnvBadge').textContent = `${getSeasonLabel(season)} · ${getPeriodLabel(period)}`;
 
-    drawSky(period, season, animFrame);
+    const skyTopColor = drawSky(period, season, animFrame, !isSplit);
+    if (isSplit) {
+      drawWeatherSkyHalf(aWxKind, period, 0, 112, animFrame, skyTopColor, true);
+      drawWeatherSkyHalf(cWxKind, period, 112, 112, animFrame, skyTopColor, true);
+    } else if (sharedWxKind === 'rain' || sharedWxKind === 'cloud') {
+      drawWeatherSkyHalf(sharedWxKind, period, 0, 224, animFrame, skyTopColor, false);
+    }
 
     const banner = document.getElementById('specialBanner');
     if (special === 'anniv') {
@@ -2156,8 +2238,6 @@
       banner.classList.add('show');
     } else {
       banner.classList.remove('show');
-      const aAtHome = aRes.mode === 'home' || aRes.mode === 'waking';
-      const cAtHome = cRes.mode === 'home' || cRes.mode === 'waking';
       if (aAtHome && cAtHome) {
         px(78, 52, 68, 42, '#fef3c7');
         px(72, 46, 80, 10, '#ef4444');
@@ -2175,13 +2255,16 @@
 
         drawCharacter(46, 62, aWork, aHome, 'rad', aRes.mode, animFrame);
         drawCharacter(160, 62, cWork, cHome, 'ped', cRes.mode, animFrame);
-        if (aRes.site.id !== cRes.site.id) {
-          for (let dy = 38; dy < 96; dy += 6) px(112, dy, 1, 3, 'rgba(255,255,255,0.28)');
-        }
       }
     }
 
-    drawWeatherOverlay(wxKind, animFrame);
+    if (isSplit) {
+      drawWeatherOverlay(aWxKind, animFrame, 0, 112);
+      drawWeatherOverlay(cWxKind, animFrame, 112, 112);
+      for (let dy = 18; dy < 126; dy += 6) px(112, dy, 1, 3, 'rgba(255,255,255,0.42)');
+    } else {
+      drawWeatherOverlay(sharedWxKind, animFrame, 0, 224);
+    }
   }
 
   // ---------------- RENDER UI ----------------
