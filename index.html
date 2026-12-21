@@ -424,8 +424,8 @@
           <select id="pvAndres">
             <option value="auto">Real / Auto</option>
             <option value="working">Trabajando (Mandil)</option>
-            <option value="commuting_work">Viajando al trabajo</option>
-            <option value="commuting_home">Yendo a casa</option>
+            <option value="commuting_work">Viajando al trabajo (Carro blanco)</option>
+            <option value="commuting_home">Yendo a casa (Carro blanco)</option>
             <option value="home">En casa (Ropa diaria)</option>
             <option value="waking">Despertando</option>
             <option value="sleeping">Durmiendo</option>
@@ -436,8 +436,8 @@
           <select id="pvCinthya">
             <option value="auto">Real / Auto</option>
             <option value="working">Trabajando (Mandil)</option>
-            <option value="commuting_work">Viajando al trabajo</option>
-            <option value="commuting_home">Yendo a casa</option>
+            <option value="commuting_work">Viajando al trabajo (Carro azul)</option>
+            <option value="commuting_home">Yendo a casa (Carro azul)</option>
             <option value="home">En casa (Ropa diaria)</option>
             <option value="waking">Despertando</option>
             <option value="sleeping">Durmiendo</option>
@@ -524,7 +524,7 @@
           </select>
         </div>
       </div>
-      <div class="frow">
+      <div class="frow fgroup">
         <div>
           <label>En casa · Andrés (Ropa diaria)</label>
           <select id="homeSkinAndres">
@@ -544,7 +544,17 @@
           </select>
         </div>
       </div>
-      <div class="muted" style="margin-top:8px;">El cambio entre <strong>mandil médico</strong> (trabajo) y <strong>ropa diaria</strong> (casa) ocurre automáticamente según tus turnos o el estado rápido.</div>
+      <div class="fgroup" style="margin-bottom:6px;">
+        <label>Traslado automático en carro (antes/después de turno)</label>
+        <select id="cfgCommuteMin">
+          <option value="0">Desactivado (solo manual)</option>
+          <option value="15">15 minutos antes y después</option>
+          <option value="30">30 minutos antes y después</option>
+          <option value="45">45 minutos antes y después</option>
+          <option value="60">60 minutos antes y después</option>
+        </select>
+      </div>
+      <div class="muted">En modo <strong>Auto</strong>, el cambio a carro (blanco para Andrés y azul oscuro para Cinthya) se activa solo antes de ir al trabajo, entre dos turnos de sedes distintas (pausa ≤ 90 min) y al volver a casa.</div>
     </div>
 
     <div class="card" id="firebaseSettingsCard">
@@ -823,6 +833,7 @@
         }
       },
       anniversary: '2020-01-11',
+      commuteMin: 30,
       sites: JSON.parse(JSON.stringify(DEFAULT_SITES)),
       shifts: [],
       status: {
@@ -842,6 +853,7 @@
       return {
         ...base,
         ...parsed,
+        commuteMin: typeof parsed.commuteMin === 'number' ? parsed.commuteMin : base.commuteMin,
         profiles: {
           andres: { ...base.profiles.andres, ...(parsed.profiles?.andres || {}) },
           cinthya: { ...base.profiles.cinthya, ...(parsed.profiles?.cinthya || {}) }
@@ -936,32 +948,39 @@
     return now.getFullYear() - parseInt(dateStr.slice(0, 4), 10);
   }
 
-  // ---------------- SHIFT RESOLUTION ----------------
-  function getActiveShift(member, now) {
+  // ---------------- SHIFT & COMMUTE RESOLUTION ----------------
+  function getMemberShiftIntervals(member, now) {
     const today = toDateStr(now);
     const yest = addDays(today, -1);
-    const curMin = now.getHours() * 60 + now.getMinutes();
-    const list = state.shifts.filter(s => s.memberId === member);
+    const tom = addDays(today, 1);
+    const offsets = { [yest]: -1440, [today]: 0, [tom]: 1440 };
+    return state.shifts
+      .filter(s => s.memberId === member && offsets[s.date] !== undefined)
+      .map(sh => {
+        const off = offsets[sh.date];
+        const sMin = hhmmToMin(sh.start);
+        const eMin = hhmmToMin(sh.end);
+        return {
+          shift: sh,
+          sAbs: off + sMin,
+          eAbs: off + (eMin <= sMin ? eMin + 1440 : eMin)
+        };
+      })
+      .sort((a, b) => a.sAbs - b.sAbs);
+  }
 
-    // 1. Overnight shift that started yesterday and still covers right now
-    for (const sh of list) {
-      if (sh.date === yest) {
-        const s = hhmmToMin(sh.start), e = hhmmToMin(sh.end);
-        if (e <= s && curMin < e) return sh;
-      }
-    }
-    // 2. Shift starting today covering right now
-    for (const sh of list) {
-      if (sh.date === today) {
-        const s = hhmmToMin(sh.start), e = hhmmToMin(sh.end);
-        if (e <= s) {
-          if (curMin >= s) return sh;
-        } else {
-          if (curMin >= s && curMin < e) return sh;
-        }
-      }
-    }
-    return null;
+  function getActiveShift(member, now) {
+    const curAbs = now.getHours() * 60 + now.getMinutes();
+    const intervals = getMemberShiftIntervals(member, now);
+    const found = intervals.find(it => it.sAbs <= curAbs && curAbs < it.eAbs);
+    return found ? found.shift : null;
+  }
+
+  function getNextShift(member, now) {
+    const curAbs = now.getHours() * 60 + now.getMinutes();
+    const intervals = getMemberShiftIntervals(member, now);
+    const found = intervals.find(it => it.sAbs > curAbs);
+    return found ? found.shift : null;
   }
 
   function getTodayShifts(member, dateStr) {
@@ -970,34 +989,77 @@
       .sort((a, b) => a.start.localeCompare(b.start));
   }
 
+  function getSiteNameById(siteId, fallback = 'Sede') {
+    return state.sites.find(s => s.id === siteId)?.name || fallback;
+  }
+
   function resolveMemberState(member, now) {
     const pvSel = document.getElementById(member === 'andres' ? 'pvAndres' : 'pvCinthya').value;
     const st = state.status[member] || { mode: 'auto', siteId: 'home' };
-    const activeShift = getActiveShift(member, now);
     const homeSite = state.sites.find(s => s.isHome) || state.sites[0];
+    const curAbs = now.getHours() * 60 + now.getMinutes();
+    const intervals = getMemberShiftIntervals(member, now);
+    const activeItem = intervals.find(it => it.sAbs <= curAbs && curAbs < it.eAbs);
+    const activeShift = activeItem ? activeItem.shift : null;
+    const commuteMin = typeof state.commuteMin === 'number' ? state.commuteMin : 30;
 
     let mode = st.mode || 'auto';
     let siteId = st.siteId || homeSite.id;
     let isManual = mode !== 'auto';
+    let commuteNote = '';
 
     if (mode === 'auto') {
       if (activeShift) {
         mode = 'working';
         siteId = activeShift.siteId;
       } else {
-        const h = now.getHours() + now.getMinutes() / 60;
-        if (h >= 6 && h < 8.5) mode = 'waking';
-        else if (h >= 22.5 || h < 6) mode = 'sleeping';
-        else mode = 'home';
-        siteId = homeSite.id;
+        const prev = [...intervals].reverse().find(it => it.eAbs <= curAbs);
+        const next = intervals.find(it => it.sAbs > curAbs);
+        const gapPrev = prev ? (curAbs - prev.eAbs) : Infinity;
+        const gapNext = next ? (next.sAbs - curAbs) : Infinity;
+        const totalGap = (prev && next) ? (next.sAbs - prev.eAbs) : Infinity;
+        const sameSiteShortGap = Boolean(prev && next && prev.shift.siteId === next.shift.siteId && totalGap <= 90);
+        const diffSiteShortGap = Boolean(prev && next && prev.shift.siteId !== next.shift.siteId && totalGap <= 90);
+
+        if (commuteMin > 0 && diffSiteShortGap) {
+          // De trabajo en trabajo (sedes distintas, pausa <= 90 min)
+          mode = 'commuting_work';
+          siteId = next.shift.siteId;
+          commuteNote = `De ${getSiteNameById(prev.shift.siteId)} → ${getSiteNameById(next.shift.siteId)} (${next.shift.start})`;
+        } else if (sameSiteShortGap) {
+          // Pausa corta en la misma sede: sin sacar el carro
+          mode = 'working';
+          siteId = prev.shift.siteId;
+          commuteNote = `Pausa en sede · sigue turno ${next.shift.start}`;
+        } else if (commuteMin > 0 && next && gapNext <= commuteMin) {
+          // De casa al trabajo (antes del turno)
+          mode = 'commuting_work';
+          siteId = next.shift.siteId;
+          commuteNote = `Camino a turno ${next.shift.start} · en ${gapNext} min`;
+        } else if (commuteMin > 0 && prev && gapPrev < commuteMin) {
+          // De trabajo a casa (después del turno)
+          mode = 'commuting_home';
+          siteId = homeSite.id;
+          commuteNote = `Volviendo de ${getSiteNameById(prev.shift.siteId)} (salió ${prev.shift.end})`;
+        } else {
+          const h = now.getHours() + now.getMinutes() / 60;
+          if (h >= 6 && h < 8.5) mode = 'waking';
+          else if (h >= 22.5 || h < 6) mode = 'sleeping';
+          else mode = 'home';
+          siteId = homeSite.id;
+        }
       }
     } else if (mode === 'working' && activeShift && (!st.siteId || st.siteId === 'home')) {
       siteId = activeShift.siteId;
     }
 
-    if (pvSel !== 'auto') mode = pvSel;
+    if (pvSel !== 'auto') {
+      mode = pvSel;
+      if (pvSel === 'commuting_work') commuteNote = 'Vista previa · rumbo al trabajo';
+      else if (pvSel === 'commuting_home') commuteNote = 'Vista previa · rumbo a casa';
+    }
     const site = state.sites.find(s => s.id === siteId) || homeSite;
-    return { mode, site, activeShift, isManual };
+    return { mode, site, activeShift, isManual, commuteNote };
   }
 
   const MODE_META = {
@@ -1159,6 +1221,7 @@
         await fsMod.setDoc(famRef, {
           profiles: state.profiles,
           anniversary: state.anniversary,
+          commuteMin: state.commuteMin,
           sites: state.sites,
           pin: cfgBundle.pin || '',
           updatedAt: Date.now()
@@ -1167,7 +1230,7 @@
         await fsMod.setDoc(fsMod.doc(fbDb, 'turnopixel_families', currentFamilyId, 'status', 'cinthya'), state.status.cinthya);
       }
 
-      // 1. Listen family metadata (profiles, anniversary, sites)
+      // 1. Listen family metadata (profiles, anniversary, commuteMin, sites)
       fbUnsubs.push(fsMod.onSnapshot(famRef, (docSnap) => {
         if (!docSnap.exists()) return;
         const data = docSnap.data();
@@ -1176,6 +1239,7 @@
           state.profiles.cinthya = { ...state.profiles.cinthya, ...(data.profiles.cinthya || {}) };
         }
         if (data.anniversary) state.anniversary = data.anniversary;
+        if (typeof data.commuteMin === 'number') state.commuteMin = data.commuteMin;
         if (Array.isArray(data.sites) && data.sites.length) state.sites = data.sites;
         markSynced();
         saveLocalState();
@@ -1239,6 +1303,7 @@
       await fbMod.setDoc(fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId), {
         profiles: state.profiles,
         anniversary: state.anniversary,
+        commuteMin: state.commuteMin,
         sites: state.sites,
         updatedAt: Date.now()
       }, { merge: true });
@@ -1294,6 +1359,7 @@
       batch.set(fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId), {
         profiles: state.profiles,
         anniversary: state.anniversary,
+        commuteMin: state.commuteMin,
         sites: state.sites,
         updatedAt: Date.now()
       }, { merge: true });
@@ -1444,37 +1510,166 @@
   function drawMiniClinic(x, period) {
     px(x + 2, 54, 36, 40, period === 'night' ? '#cbd5e1' : '#f1f5f9');
     px(x, 51, 40, 4, '#0284c7');
-    // Red hospital cross
     px(x + 18, 56, 4, 10, '#f43f5e');
     px(x + 15, 59, 10, 4, '#f43f5e');
-    // Glass entrance / windows
     px(x + 6, 70, 8, 8, '#bae6fd');
     px(x + 26, 70, 8, 8, '#bae6fd');
     px(x + 15, 78, 10, 16, '#38bdf8');
   }
 
-  function drawCasualOutfit(x, yy, skinKey, walk) {
-    const legH1 = walk ? 7 : 8;
-    const legH2 = walk ? 8 : 7;
+  function drawCarWithCharacter(x, y, activeSkinKey, role, pose, frame) {
+    const dir = pose === 'commuting_work' ? 1 : -1; // 1 = hacia trabajo (derecha), -1 = hacia casa (izquierda)
+    const cx = x - 13;
+    const bob = (frame % 6) < 3 ? 0 : -1;
+    const by = y + bob;
+    const sk = SKIN_COLORS[activeSkinKey] || SKIN_COLORS[role === 'rad' ? 'sonic' : 'amy'];
 
+    // Andrés -> carro BLANCO | Cinthya -> carro AZUL OSCURO
+    const car = role === 'rad'
+      ? { body: '#f8fafc', top: '#ffffff', shade: '#cbd5e1', trim: '#64748b', winBg: '#bae6fd', handle: '#475569' }
+      : { body: '#1e3a8a', top: '#2563eb', shade: '#172554', trim: '#60a5fa', winBg: '#bfdbfe', handle: '#93c5fd' };
+
+    const cpx = (lx, ly, w, h, col) => {
+      const rx = dir === 1 ? (cx + lx) : (cx + 42 - lx - w);
+      px(rx, ly, w, h, col);
+    };
+
+    // Pista asfaltada animada debajo del carro
+    px(cx - 8, y + 31, 58, 7, '#334155');
+    px(cx - 8, y + 31, 58, 1, '#475569');
+    const roadShift = dir === 1 ? -(frame * 3) : (frame * 3);
+    for (let i = 0; i < 6; i++) {
+      const rx = ((i * 11 + roadShift) % 66 + 66) % 66;
+      if (rx < 58) px(cx - 8 + rx, y + 34, Math.min(5, 58 - rx), 1, '#fde047');
+    }
+
+    // Sombra bajo el carro
+    px(cx + 2, y + 32, 38, 2, 'rgba(0,0,0,0.35)');
+
+    // Humito suave del tubo de escape
+    const puff = frame % 6;
+    cpx(-3 - puff, by + 25 - (puff > 3 ? 1 : 0), 3, 2, 'rgba(226,232,240,0.75)');
+    if (puff > 1) cpx(-7 - puff, by + 23, 2, 2, 'rgba(226,232,240,0.45)');
+
+    // Techo, vidrio panorámico y pilares
+    cpx(8, by, 20, 1, car.trim);
+    cpx(7, by + 1, 22, 3, car.top);
+    cpx(7, by + 4, 24, 13, car.winBg);
+    cpx(5, by + 4, 3, 13, car.body);
+    cpx(4, by + 10, 2, 7, car.body);
+    cpx(5, by + 4, 1, 13, car.trim);
+    cpx(28, by + 4, 2, 4, car.body);
+    cpx(29, by + 8, 2, 4, car.body);
+    cpx(30, by + 12, 2, 5, car.body);
+
+    // Personaje visible dentro de la ventana
+    const hx = 13, hy = by + 8;
+    const shirtMap = {
+      sonic: '#2563eb', shadow: '#1e293b', luffy: '#ef4444', zoro: '#15803d',
+      amy: '#e11d48', chopper: '#0ea5e9', nami: '#0284c7', tails: '#f97316'
+    };
+    cpx(hx - 1, hy + 6, 13, 3, shirtMap[activeSkinKey] || sk.scrubs);
+    if (activeSkinKey === 'amy') cpx(hx + 1, hy + 6, 9, 1, '#f8fafc');
+    if (activeSkinKey === 'sonic') cpx(hx + 6, hy + 6, 4, 2, '#fde68a');
+    cpx(hx + 10, hy + 5, 4, 2, '#fed7aa'); // brazo al timón
+    cpx(hx, hy, 11, 7, '#fed7aa');         // cabeza
+    cpx(hx - 1, hy - 2, 12, 3, sk.hair);   // cabello
+
+    if (sk.badge === 'straw') {
+      cpx(hx - 3, hy - 1, 16, 2, sk.hat);
+      cpx(hx, hy - 4, 11, 3, sk.hat);
+      cpx(hx, hy - 2, 11, 1, sk.band);
+    } else if (sk.badge === 'spikes') {
+      cpx(hx + 1, hy - 4, 2, 2, sk.hair);
+      cpx(hx + 7, hy - 4, 2, 2, sk.hair);
+      cpx(hx - 3, hy, 3, 3, sk.hair);
+      cpx(hx - 4, hy + 3, 3, 2, sk.hair);
+      cpx(hx + 2, hy - 2, 7, 1, activeSkinKey === 'sonic' ? '#3b82f6' : '#ef4444');
+    } else if (sk.badge === 'antlers') {
+      cpx(hx - 1, hy - 4, 12, 3, sk.hat);
+      cpx(hx + 1, hy - 3, 8, 1, sk.band);
+      cpx(hx - 3, hy - 4, 2, 2, '#78350f');
+      cpx(hx + 11, hy - 4, 2, 2, '#78350f');
+    } else if (sk.badge === 'headband') {
+      cpx(hx - 1, hy, 2, 6, sk.hair);
+      cpx(hx + 3, hy - 3, 5, 1, '#f472b6');
+      cpx(hx - 1, hy - 1, 12, 2, sk.band);
+    } else if (sk.badge === 'pony') {
+      cpx(hx - 3, hy + 1, 3, 5, sk.hair);
+    } else if (sk.badge === 'ears') {
+      cpx(hx, hy - 4, 3, 2, sk.hair);
+      cpx(hx + 7, hy - 4, 3, 2, sk.hair);
+    } else if (sk.badge === 'bandana') {
+      cpx(hx - 1, hy - 1, 12, 2, sk.band);
+    }
+
+    // Ojos y sonrisa mirando al frente
+    cpx(hx + 4, hy + 2, 2, 2, '#0f172a');
+    cpx(hx + 8, hy + 2, 2, 2, '#0f172a');
+    if (activeSkinKey === 'sonic' || activeSkinKey === 'amy') {
+      cpx(hx + 5, hy + 2, 1, 1, '#ffffff');
+      cpx(hx + 9, hy + 2, 1, 1, '#ffffff');
+    }
+    cpx(hx + 6, hy + 5, 3, 1, '#be123c');
+
+    // Timón y reflejo sutil en parabrisas
+    cpx(26, by + 13, 2, 4, '#1e293b');
+    cpx(25, by + 12, 2, 2, '#475569');
+    cpx(27, by + 7, 1, 4, 'rgba(255,255,255,0.45)');
+    cpx(28, by + 11, 1, 3, 'rgba(255,255,255,0.35)');
+
+    // Carrocería inferior, capó, maletera y detalles
+    cpx(1, by + 16, 39, 4, car.body);
+    cpx(0, by + 18, 41, 8, car.body);
+    cpx(40, by + 19, 2, 6, car.body);
+    cpx(0, by + 25, 42, 3, car.shade);
+    cpx(1, by + 16, 38, 1, car.trim);
+    cpx(19, by + 17, 1, 9, car.trim);
+    cpx(13, by + 19, 3, 1, car.handle);
+    cpx(29, by + 14, 2, 2, car.trim); // espejo lateral
+
+    // Parachoques, faro delantero con haz de luz y luz trasera
+    cpx(0, by + 25, 3, 3, '#334155');
+    cpx(39, by + 25, 3, 3, '#334155');
+    cpx(39, by + 19, 3, 3, '#fef08a');
+    cpx(42, by + 19, 6, 3, 'rgba(254,240,138,0.28)');
+    cpx(48, by + 18, 4, 5, 'rgba(254,240,138,0.14)');
+    cpx(0, by + 19, 2, 4, '#ef4444');
+
+    // Guardabarros y ruedas girando (fijas sobre la pista)
+    cpx(6, by + 24, 10, 4, '#0f172a');
+    cpx(26, by + 24, 10, 4, '#0f172a');
+    const wy = y + 25;
+    [7, 27].forEach(wx => {
+      cpx(wx + 1, wy, 6, 8, '#0f172a');
+      cpx(wx, wy + 1, 8, 6, '#0f172a');
+      cpx(wx + 2, wy + 2, 4, 4, '#e2e8f0');
+      if ((frame % 4) < 2) {
+        cpx(wx + 2, wy + 2, 1, 1, '#475569');
+        cpx(wx + 5, wy + 5, 1, 1, '#475569');
+      } else {
+        cpx(wx + 5, wy + 2, 1, 1, '#475569');
+        cpx(wx + 2, wy + 5, 1, 1, '#475569');
+      }
+    });
+  }
+
+  function drawCasualOutfit(x, yy, skinKey) {
     if (skinKey === 'sonic') {
-      // Denim jeans + iconic red Sonic sneakers with white strap & gold buckle
-      px(x + 2, yy + 24, 5, legH1, '#1e3a8a');
-      px(x + 9, yy + 24, 5, legH2, '#1e3a8a');
+      px(x + 2, yy + 24, 5, 8, '#1e3a8a');
+      px(x + 9, yy + 24, 5, 7, '#1e3a8a');
       px(x + 1, yy + 30, 6, 3, '#dc2626');
       px(x + 9, yy + 30, 6, 3, '#dc2626');
       px(x + 1, yy + 31, 6, 1, '#ffffff');
       px(x + 9, yy + 31, 6, 1, '#ffffff');
       px(x + 6, yy + 31, 1, 1, '#facc15');
       px(x + 14, yy + 31, 1, 1, '#facc15');
-      // Blue sporty Sonic jacket/tee with cream chest panel
       px(x, yy + 12, 16, 12, '#2563eb');
       px(x + 1, yy + 12, 14, 2, '#3b82f6');
       px(x + 5, yy + 13, 6, 8, '#fde68a');
       px(x, yy + 23, 16, 1, '#1d4ed8');
       px(x + 4, yy + 12, 1, 2, '#ef4444');
       px(x + 11, yy + 12, 1, 2, '#ef4444');
-      // Sleeves + white wristbands + peach hands
       px(x - 3, yy + 13, 3, 6, '#2563eb');
       px(x + 16, yy + 13, 3, 6, '#2563eb');
       px(x - 3, yy + 19, 3, 2, '#f8fafc');
@@ -1485,23 +1680,19 @@
     }
 
     if (skinKey === 'amy') {
-      // Amy daily dress (coral-red with white collar, gold belt & white hem)
-      px(x + 3, yy + 26, 4, walk ? 3 : 4, '#fed7aa');
-      px(x + 9, yy + 26, 4, walk ? 4 : 3, '#fed7aa');
+      px(x + 3, yy + 26, 4, 4, '#fed7aa');
+      px(x + 9, yy + 26, 4, 3, '#fed7aa');
       px(x + 3, yy + 28, 4, 2, '#f8fafc');
       px(x + 9, yy + 28, 4, 2, '#f8fafc');
-      // Iconic Amy red boots with white vertical stripe
       px(x + 2, yy + 30, 5, 3, '#be123c');
       px(x + 9, yy + 30, 5, 3, '#be123c');
       px(x + 4, yy + 30, 1, 3, '#ffffff');
       px(x + 11, yy + 30, 1, 3, '#ffffff');
-      // Dress torso + white collar + gold belt + flared skirt
       px(x + 1, yy + 12, 14, 8, '#e11d48');
       px(x + 2, yy + 12, 12, 2, '#f8fafc');
       px(x + 1, yy + 19, 14, 1, '#facc15');
       px(x - 1, yy + 20, 18, 5, '#e11d48');
       px(x - 1, yy + 25, 18, 2, '#f8fafc');
-      // Puff sleeves + arms + gold cuff
       px(x - 3, yy + 13, 4, 4, '#e11d48');
       px(x + 15, yy + 13, 4, 4, '#e11d48');
       px(x - 3, yy + 17, 3, 4, '#fed7aa');
@@ -1511,7 +1702,6 @@
       return;
     }
 
-    // Other optional daily outfits
     const palettes = {
       luffy:   { top: '#ef4444', inner: '#fed7aa', trim: '#facc15', pants: '#1d4ed8', shoe: '#92400e', sleeve: '#ef4444' },
       zoro:    { top: '#15803d', inner: '#166534', trim: '#b91c1c', pants: '#1e293b', shoe: '#0f172a', sleeve: '#15803d' },
@@ -1521,8 +1711,8 @@
       tails:   { top: '#f97316', inner: '#f8fafc', trim: '#fb923c', pants: '#334155', shoe: '#ef4444', sleeve: '#f97316' }
     };
     const p = palettes[skinKey] || palettes.sonic;
-    px(x + 2, yy + 24, 5, legH1, p.pants);
-    px(x + 9, yy + 24, 5, legH2, p.pants);
+    px(x + 2, yy + 24, 5, 8, p.pants);
+    px(x + 9, yy + 24, 5, 7, p.pants);
     px(x + 1, yy + 31, 6, 2, p.shoe);
     px(x + 9, yy + 31, 6, 2, p.shoe);
     px(x, yy + 12, 16, 12, p.top);
@@ -1535,12 +1725,15 @@
   }
 
   function drawCharacter(x, y, workSkinKey, homeSkinKey, role, pose, frame) {
+    if (pose === 'commuting_work' || pose === 'commuting_home') {
+      drawCarWithCharacter(x, y, homeSkinKey, role, pose, frame);
+      return;
+    }
+
     const isWorking = pose === 'working';
     const activeSkinKey = isWorking ? workSkinKey : homeSkinKey;
     const sk = SKIN_COLORS[activeSkinKey] || SKIN_COLORS[isWorking ? 'luffy' : 'sonic'];
-    const bob = (pose === 'commuting_work' || pose === 'commuting_home')
-      ? ((frame % 4) < 2 ? -2 : 0)
-      : (pose === 'sleeping' ? 0 : ((frame % 16) < 8 ? 0 : -1));
+    const bob = pose === 'sleeping' ? 0 : ((frame % 16) < 8 ? 0 : -1);
     const yy = y + bob;
 
     if (pose === 'sleeping') {
@@ -1559,56 +1752,37 @@
       return;
     }
 
-    // Shadow
     px(x - 1, y + 32, 18, 3, 'rgba(0,0,0,0.28)');
 
-    // Speed lines when commuting
-    if (pose === 'commuting_work' || pose === 'commuting_home') {
-      const dir = pose === 'commuting_work' ? -1 : 1;
-      for (let i = 0; i < 3; i++) {
-        px(x + (dir < 0 ? -12 - i * 4 : 20 + i * 4), yy + 10 + i * 6, 8, 2, '#fde047');
-      }
-    }
-
-    const walk = (pose === 'commuting_work' || pose === 'commuting_home') && (frame % 4) < 2;
-
     if (isWorking) {
-      // -------- MANDIL MÉDICO (en el trabajo) --------
-      px(x + 2, yy + 24, 5, walk ? 7 : 8, sk.scrubs);
-      px(x + 9, yy + 24, 5, walk ? 8 : 7, sk.scrubs);
+      px(x + 2, yy + 24, 5, 8, sk.scrubs);
+      px(x + 9, yy + 24, 5, 7, sk.scrubs);
       px(x + 1, yy + 31, 6, 2, '#1e293b');
       px(x + 9, yy + 31, 6, 2, '#1e293b');
-      // White lab coat + lapels + scrubs underneath
       px(x, yy + 12, 16, 13, '#f8fafc');
       px(x, yy + 12, 1, 13, '#cbd5e1');
       px(x + 15, yy + 12, 1, 13, '#cbd5e1');
       px(x + 5, yy + 12, 6, 10, sk.scrubs);
       px(x + 4, yy + 12, 1, 4, '#cbd5e1');
       px(x + 11, yy + 12, 1, 4, '#cbd5e1');
-      // Pocket + pen
       px(x + 11, yy + 18, 3, 3, '#e2e8f0');
       px(x + 12, yy + 16, 1, 2, '#0284c7');
-      // Arms (white lab coat sleeves)
       px(x - 3, yy + 13, 3, 8, '#f8fafc');
       px(x + 16, yy + 13, 3, 8, '#f8fafc');
       px(x - 3, yy + 21, 3, 3, '#fed7aa');
       px(x + 16, yy + 21, 3, 3, '#fed7aa');
     } else {
-      // -------- ROPA DIARIA (en casa / fuera de turno) --------
-      drawCasualOutfit(x, yy, activeSkinKey, walk);
+      drawCasualOutfit(x, yy, activeSkinKey);
     }
 
-    // Head
     px(x + 1, yy, 14, 12, '#fed7aa');
     px(x + 1, yy - 2, 14, 5, sk.hair);
 
-    // Hair / hat accents
     if (sk.badge === 'straw') {
       px(x - 3, yy - 1, 22, 3, sk.hat);
       px(x + 1, yy - 5, 14, 4, sk.hat);
       px(x + 1, yy - 2, 14, 2, sk.band);
     } else if (sk.badge === 'spikes') {
-      // Sonic / Shadow ears + swept quills
       px(x + 2, yy - 5, 3, 3, sk.hair);
       px(x + 11, yy - 5, 3, 3, sk.hair);
       if (activeSkinKey === 'sonic') {
@@ -1627,7 +1801,6 @@
       px(x - 3, yy - 8, 3, 4, '#78350f');
       px(x + 16, yy - 8, 3, 4, '#78350f');
     } else if (sk.badge === 'headband') {
-      // Amy pink bob hair + red headband
       px(x - 1, yy + 2, 2, 10, sk.hair);
       px(x + 15, yy + 2, 2, 10, sk.hair);
       px(x + 5, yy - 4, 6, 2, '#f472b6');
@@ -1641,7 +1814,6 @@
       px(x + 1, yy - 2, 14, 2, sk.band);
     }
 
-    // Eyes & smile
     if (pose === 'waking') {
       px(x + 4, yy + 6, 2, 1, '#0f172a');
       px(x + 10, yy + 6, 2, 1, '#0f172a');
@@ -1658,10 +1830,8 @@
       px(x + 6, yy + 9, 4, 1, '#be123c');
     }
 
-    // Role props (solo cuando está trabajando con mandil médico)
     if (isWorking) {
       if (role === 'rad') {
-        // ID badge + glowing cyan chest X-ray tablet
         px(x + 2, yy + 15, 2, 3, '#38bdf8');
         px(x + 17, yy + 10, 12, 14, '#0f172a');
         px(x + 18, yy + 11, 10, 12, '#38bdf8');
@@ -1669,7 +1839,6 @@
         px(x + 20, yy + 15, 6, 1, '#e0f2fe');
         px(x + 20, yy + 18, 6, 1, '#e0f2fe');
       } else if (role === 'ped') {
-        // Pink stethoscope around neck + floating heart
         px(x + 4, yy + 12, 1, 6, '#f472b6');
         px(x + 11, yy + 12, 1, 6, '#f472b6');
         px(x + 5, yy + 17, 6, 1, '#f472b6');
@@ -1719,8 +1888,7 @@
     const aWork = getWorkSkin('andres'), aHome = getHomeSkin('andres');
     const cWork = getWorkSkin('cinthya'), cHome = getHomeSkin('cinthya');
 
-    // Sync cards & summary automatically when a shift starts/ends or preview mode changes
-    const curStateKey = `${aRes.mode}|${aRes.site.id}|${cRes.mode}|${cRes.site.id}|${aRes.activeShift?.id || ''}|${cRes.activeShift?.id || ''}`;
+    const curStateKey = `${aRes.mode}|${aRes.site.id}|${aRes.commuteNote}|${cRes.mode}|${cRes.site.id}|${cRes.commuteNote}|${aRes.activeShift?.id || ''}|${cRes.activeShift?.id || ''}`;
     if (lastAutoStateKey && curStateKey !== lastAutoStateKey) {
       lastAutoStateKey = curStateKey;
       renderPersonCards();
@@ -1775,7 +1943,6 @@
       const aAtHome = aRes.mode === 'home' || aRes.mode === 'waking';
       const cAtHome = cRes.mode === 'home' || cRes.mode === 'waking';
       if (aAtHome && cAtHome) {
-        // Cozy Surco house behind them together in daily clothes (Sonic & Amy)
         px(78, 52, 68, 42, '#fef3c7');
         px(72, 46, 80, 10, '#ef4444');
         px(104, 70, 16, 24, '#92400e');
@@ -1831,16 +1998,20 @@
       const shiftsToday = getTodayShifts(member, todayStr);
       const shiftLine = res.activeShift
         ? `En turno: ${res.activeShift.start}–${res.activeShift.end}${res.activeShift.note ? ' · ' + res.activeShift.note : ''}`
-        : shiftsToday.length
-          ? `Hoy: ${shiftsToday.map(s => `${s.start}–${s.end}`).join(', ')}`
-          : 'Sin turnos programados hoy';
+        : res.commuteNote
+          ? res.commuteNote
+          : shiftsToday.length
+            ? `Hoy: ${shiftsToday.map(s => `${s.start}–${s.end}`).join(', ')}`
+            : 'Sin turnos programados hoy';
       const stMode = state.status[member]?.mode || 'auto';
 
       const outfitTxt = res.mode === 'working'
         ? `🥼 Mandil médico (${SKIN_LABELS[getWorkSkin(member)] || 'Médico'})`
         : res.mode === 'sleeping'
           ? `💤 Descansando`
-          : `👕 Ropa diaria (${SKIN_LABELS[getHomeSkin(member)] || 'Casual'})`;
+          : (res.mode === 'commuting_work' || res.mode === 'commuting_home')
+            ? `${member === 'andres' ? '🚗 Carro blanco' : '🚙 Carro azul oscuro'} · ${SKIN_LABELS[getHomeSkin(member)] || 'Casual'}`
+            : `👕 Ropa diaria (${SKIN_LABELS[getHomeSkin(member)] || 'Casual'})`;
 
       const isMeTag = me === member ? ' <span style="font-size:0.65rem;color:#fbbf24;">(Tú)</span>' : '';
       return `
@@ -1886,9 +2057,12 @@
     const now = getLimaNow();
     const home = state.sites.find(s => s.isHome) || state.sites[0];
     const activeShift = getActiveShift(member, now);
+    const nextShift = getNextShift(member, now);
     let siteId = state.status[member]?.siteId || home.id;
     if (mode === 'working') {
       siteId = activeShift ? activeShift.siteId : (state.sites.find(s => !s.isHome)?.id || home.id);
+    } else if (mode === 'commuting_work') {
+      siteId = nextShift ? nextShift.siteId : (state.sites.find(s => !s.isHome)?.id || home.id);
     } else if (mode === 'home' || mode === 'commuting_home') {
       siteId = home.id;
     }
@@ -1909,11 +2083,14 @@
     const a = resolveMemberState('andres', now);
     const c = resolveMemberState('cinthya', now);
     const el = document.getElementById('coupleSummaryText');
+    const aComm = a.mode === 'commuting_work' || a.mode === 'commuting_home';
+    const cComm = c.mode === 'commuting_work' || c.mode === 'commuting_home';
     if ((a.mode === 'home' || a.mode === 'waking') && (c.mode === 'home' || c.mode === 'waking')) {
       el.innerHTML = '💚 <strong>¡Ambos están en casa!</strong> Tiempo en familia en Santiago de Surco.';
-    } else if (a.mode === 'commuting_home' || c.mode === 'commuting_home') {
-      const who = a.mode === 'commuting_home' ? 'Andrés' : 'Cinthya';
-      el.innerHTML = `🚗 <strong>${who} está yendo a casa</strong> (Surco).`;
+    } else if (aComm && !cComm) {
+      el.innerHTML = `🚗 <strong>Andrés está en carro</strong> (${a.mode === 'commuting_home' ? 'yendo a casa' : 'rumbo a ' + escapeHtml(a.site.name)}).<br/>Cinthya: <strong>${MODE_META[c.mode].label}</strong> en ${escapeHtml(c.site.name)}`;
+    } else if (cComm && !aComm) {
+      el.innerHTML = `Andrés: <strong>${MODE_META[a.mode].label}</strong> en ${escapeHtml(a.site.name)}<br/>🚙 <strong>Cinthya está en carro</strong> (${c.mode === 'commuting_home' ? 'yendo a casa' : 'rumbo a ' + escapeHtml(c.site.name)}).`;
     } else {
       el.innerHTML = `Andrés: <strong>${MODE_META[a.mode].label}</strong> en ${escapeHtml(a.site.name)}<br/>Cinthya: <strong>${MODE_META[c.mode].label}</strong> en ${escapeHtml(c.site.name)}`;
     }
@@ -2242,6 +2419,7 @@
     document.getElementById('skinCinthya').value = getWorkSkin('cinthya');
     document.getElementById('homeSkinAndres').value = getHomeSkin('andres');
     document.getElementById('homeSkinCinthya').value = getHomeSkin('cinthya');
+    document.getElementById('cfgCommuteMin').value = String(typeof state.commuteMin === 'number' ? state.commuteMin : 30);
     document.getElementById('dateAnniv').value = state.anniversary || '2020-01-11';
     document.getElementById('dateBdayA').value = state.profiles.andres.birthday || '1989-11-17';
     document.getElementById('dateBdayC').value = state.profiles.cinthya.birthday || '1990-05-10';
@@ -2426,6 +2604,11 @@
   document.getElementById('homeSkinCinthya').onchange = (e) => {
     state.profiles.cinthya.homeSkin = e.target.value;
     renderPersonCards(); renderHeroScene(); syncFamilyMeta();
+  };
+  document.getElementById('cfgCommuteMin').onchange = (e) => {
+    state.commuteMin = Number(e.target.value);
+    renderPersonCards(); renderCoupleSummary(); renderHeroScene(); syncFamilyMeta();
+    toast(state.commuteMin > 0 ? `Traslado automático: ${state.commuteMin} min` : 'Traslado automático desactivado');
   };
   document.getElementById('saveDatesBtn').onclick = () => {
     state.anniversary = document.getElementById('dateAnniv').value;
