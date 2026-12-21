@@ -131,7 +131,7 @@
     .person-card.andres { border-left: 4px solid var(--andres); }
     .person-card.cinthya { border-left: 4px solid var(--cinthya); }
     .person-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .person-name { font-weight: 800; font-size: 0.96rem; display: flex; align-items: center; gap: 6px; }
+    .person-name { font-weight: 800; font-size: 0.96rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .role-tag { font-size: 0.65rem; padding: 2px 6px; border-radius: 6px; font-weight: 700; }
     .andres .role-tag { background: var(--andres-bg); color: var(--andres); }
     .cinthya .role-tag { background: var(--cinthya-bg); color: var(--cinthya); }
@@ -146,6 +146,7 @@
     .person-meta { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; align-items: center; }
     .person-site { font-size: 0.8rem; color: #e2e8f0; font-weight: 600; }
     .person-shift { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .outfit-note { font-size: 0.7rem; color: #cbd5e1; margin-top: 3px; }
     .wx-mini {
       text-align: right; background: rgba(11,17,32,0.55); border: 1px solid var(--border);
       border-radius: 10px; padding: 5px 8px; min-width: 88px;
@@ -197,6 +198,29 @@
     .btn-row { display: flex; gap: 8px; }
     .btn-sm { padding: 6px 10px; font-size: 0.75rem; width: auto; }
 
+    /* Custom repeat day checkboxes */
+    .dow-checks {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;
+    }
+    .dow-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      margin: 0; padding: 6px 9px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: #cbd5e1; font-size: 0.76rem; font-weight: 700;
+      cursor: pointer; user-select: none;
+    }
+    .dow-chip input[type="checkbox"] {
+      width: 15px; height: 15px; padding: 0; margin: 0;
+      flex-shrink: 0; accent-color: var(--andres);
+      background: transparent; border: none; border-radius: 4px;
+    }
+    .dow-chip.checked {
+      background: var(--andres-bg); border-color: var(--andres); color: #e0f2fe;
+    }
+    .repeat-preview {
+      margin-top: 6px; font-size: 0.72rem; color: #7dd3fc; line-height: 1.35;
+    }
+
     /* Calendar */
     .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .cal-month { font-weight: 800; font-size: 0.98rem; text-transform: capitalize; }
@@ -229,6 +253,7 @@
       font-size: 0.7rem; font-weight: 700; padding: 5px 8px; border-radius: 8px;
       background: var(--surface-2); border: 1px solid var(--border); color: #e2e8f0; cursor: pointer;
     }
+    .tpl-btn.ped-hint { border-color: rgba(244,114,182,0.45); color: #fbcfe8; }
 
     /* Sites */
     .site-item {
@@ -398,10 +423,10 @@
           <label>Pose Andrés</label>
           <select id="pvAndres">
             <option value="auto">Real / Auto</option>
-            <option value="working">Trabajando</option>
+            <option value="working">Trabajando (Mandil)</option>
             <option value="commuting_work">Viajando al trabajo</option>
             <option value="commuting_home">Yendo a casa</option>
-            <option value="home">En casa</option>
+            <option value="home">En casa (Ropa diaria)</option>
             <option value="waking">Despertando</option>
             <option value="sleeping">Durmiendo</option>
           </select>
@@ -410,10 +435,10 @@
           <label>Pose Cinthya</label>
           <select id="pvCinthya">
             <option value="auto">Real / Auto</option>
-            <option value="working">Trabajando</option>
+            <option value="working">Trabajando (Mandil)</option>
             <option value="commuting_work">Viajando al trabajo</option>
             <option value="commuting_home">Yendo a casa</option>
-            <option value="home">En casa</option>
+            <option value="home">En casa (Ropa diaria)</option>
             <option value="waking">Despertando</option>
             <option value="sleeping">Durmiendo</option>
           </select>
@@ -479,9 +504,9 @@
         <button class="id-btn andres" id="meAndresBtn">💙 Soy Andrés</button>
         <button class="id-btn cinthya" id="meCinthyaBtn">💗 Soy Cinthya</button>
       </div>
-      <div class="frow">
+      <div class="frow fgroup">
         <div>
-          <label>Skin Andrés (Radiólogo)</label>
+          <label>En trabajo · Andrés (Mandil)</label>
           <select id="skinAndres">
             <option value="luffy">Luffy Radiólogo</option>
             <option value="sonic">Sonic Radiólogo</option>
@@ -490,7 +515,7 @@
           </select>
         </div>
         <div>
-          <label>Skin Cinthya (Pediatra)</label>
+          <label>En trabajo · Cinthya (Mandil)</label>
           <select id="skinCinthya">
             <option value="chopper">Chopper Pediatra</option>
             <option value="amy">Amy Pediatra</option>
@@ -499,6 +524,27 @@
           </select>
         </div>
       </div>
+      <div class="frow">
+        <div>
+          <label>En casa · Andrés (Ropa diaria)</label>
+          <select id="homeSkinAndres">
+            <option value="sonic">Sonic (ropa diaria)</option>
+            <option value="shadow">Shadow (ropa diaria)</option>
+            <option value="luffy">Luffy (ropa diaria)</option>
+            <option value="zoro">Zoro (ropa diaria)</option>
+          </select>
+        </div>
+        <div>
+          <label>En casa · Cinthya (Ropa diaria)</label>
+          <select id="homeSkinCinthya">
+            <option value="amy">Amy (ropa diaria)</option>
+            <option value="tails">Tails (ropa diaria)</option>
+            <option value="chopper">Chopper (ropa diaria)</option>
+            <option value="nami">Nami (ropa diaria)</option>
+          </select>
+        </div>
+      </div>
+      <div class="muted" style="margin-top:8px;">El cambio entre <strong>mandil médico</strong> (trabajo) y <strong>ropa diaria</strong> (casa) ocurre automáticamente según tus turnos o el estado rápido.</div>
     </div>
 
     <div class="card" id="firebaseSettingsCard">
@@ -605,6 +651,8 @@
       <button type="button" class="tpl-btn" data-tpl="13:00,19:00">Tarde 13–19</button>
       <button type="button" class="tpl-btn" data-tpl="07:00,19:00">Guardia Día 7–19</button>
       <button type="button" class="tpl-btn" data-tpl="19:00,07:00">Guardia Noche 19–7</button>
+      <button type="button" class="tpl-btn ped-hint" data-tpl="08:00,20:00">Guardia Día 8–20</button>
+      <button type="button" class="tpl-btn ped-hint" data-tpl="20:00,08:00">Guardia Noche 20–8</button>
       <button type="button" class="tpl-btn" data-tpl="15:00,20:00">Consultorio 15–20</button>
     </div>
     <div class="frow fgroup">
@@ -622,9 +670,32 @@
       <label>Repetir</label>
       <select id="shRepeat">
         <option value="none">Solo este día</option>
+        <option value="custom_days">Personalizar días (Lun–Dom)</option>
         <option value="weekly_month">Todos los mismos días de la semana este mes</option>
         <option value="weekdays_week">Lun–Vie de esta semana</option>
       </select>
+      <div id="customDaysWrap" style="display:none;margin-top:8px;">
+        <label style="margin-bottom:2px;">Marca los días de la semana:</label>
+        <div class="dow-checks" id="dowChecks">
+          <label class="dow-chip"><input type="checkbox" name="shCustomDow" value="1" /> Lun</label>
+          <label class="dow-chip"><input type="checkbox" name="shCustomDow" value="2" /> Mar</label>
+          <label class="dow-chip"><input type="checkbox" name="shCustomDow" value="3" /> Mié</label>
+          <label class="dow-chip"><input type="checkbox" name="shCustomDow" value="4" /> Jue</label>
+          <label class="dow-chip"><input type="checkbox" name="shCustomDow" value="5" /> Vie</label>
+          <label class="dow-chip"><input type="checkbox" name="shCustomDow" value="6" /> Sáb</label>
+          <label class="dow-chip"><input type="checkbox" name="shCustomDow" value="0" /> Dom</label>
+        </div>
+        <div style="margin-top:8px;">
+          <label>Aplicar en:</label>
+          <select id="shRepeatScope">
+            <option value="rest_month">Desde la fecha inicio hasta fin de mes</option>
+            <option value="week">Solo esta semana (Lun–Dom)</option>
+            <option value="4_weeks">Próximas 4 semanas</option>
+            <option value="full_month">Todo este mes (día 1 al último)</option>
+          </select>
+        </div>
+        <div class="repeat-preview" id="repeatPreview"></div>
+      </div>
     </div>
     <div class="fgroup">
       <label>Nota (opcional)</label>
@@ -713,26 +784,39 @@
   const LS_WX_KEY = 'turnopixel_wx_cache_v1';
   const LS_ME_KEY = 'turnopixel_device_member_v1';
 
+  const SKIN_LABELS = {
+    luffy: 'Luffy', sonic: 'Sonic', zoro: 'Zoro', shadow: 'Shadow',
+    chopper: 'Chopper', amy: 'Amy', nami: 'Nami', tails: 'Tails'
+  };
+  const DOW_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
   let state = loadLocalState();
   let wxCache = loadWxCache();
   let calYear = getLimaNow().getFullYear();
   let calMonth = getLimaNow().getMonth();
   let selectedDate = toDateStr(getLimaNow());
   let deferredInstallPrompt = null;
+  let lastAutoStateKey = '';
 
   // Firebase runtime refs
   let fbApp = null, fbDb = null, fbAuth = null, fbReady = false;
-  let fbMod = null; // firestore module funcs
+  let fbMod = null;
   let fbUnsubs = [];
-  let fbStatus = 'local'; // 'local' | 'connecting' | 'live' | 'error'
+  let fbStatus = 'local';
   let lastSyncTs = null;
   let currentFamilyId = 'paredes-leon-2026';
 
   function defaultState() {
     return {
       profiles: {
-        andres: { name: 'Andrés', fullName: 'Dr. Andrés Paredes Biffi', role: 'Radiólogo', skin: 'luffy', birthday: '1989-11-17' },
-        cinthya: { name: 'Cinthya', fullName: 'Dra. Cinthya León Vega', role: 'Pediatra', skin: 'chopper', birthday: '1990-05-10' }
+        andres: {
+          name: 'Andrés', fullName: 'Dr. Andrés Paredes Biffi', role: 'Radiólogo',
+          skin: 'luffy', homeSkin: 'sonic', birthday: '1989-11-17'
+        },
+        cinthya: {
+          name: 'Cinthya', fullName: 'Dra. Cinthya León Vega', role: 'Pediatra',
+          skin: 'chopper', homeSkin: 'amy', birthday: '1990-05-10'
+        }
       },
       anniversary: '2020-01-11',
       sites: JSON.parse(JSON.stringify(DEFAULT_SITES)),
@@ -754,10 +838,16 @@
       return {
         ...base,
         ...parsed,
-        profiles: { andres: { ...base.profiles.andres, ...(parsed.profiles?.andres || {}) }, cinthya: { ...base.profiles.cinthya, ...(parsed.profiles?.cinthya || {}) } },
+        profiles: {
+          andres: { ...base.profiles.andres, ...(parsed.profiles?.andres || {}) },
+          cinthya: { ...base.profiles.cinthya, ...(parsed.profiles?.cinthya || {}) }
+        },
         sites: Array.isArray(parsed.sites) && parsed.sites.length ? parsed.sites : base.sites,
         shifts: Array.isArray(parsed.shifts) ? parsed.shifts : [],
-        status: { andres: { ...base.status.andres, ...(parsed.status?.andres || {}) }, cinthya: { ...base.status.cinthya, ...(parsed.status?.cinthya || {}) } }
+        status: {
+          andres: { ...base.status.andres, ...(parsed.status?.andres || {}) },
+          cinthya: { ...base.status.cinthya, ...(parsed.status?.cinthya || {}) }
+        }
       };
     } catch { return defaultState(); }
   }
@@ -774,6 +864,12 @@
     renderSettingsUI();
     renderPersonCards();
   }
+  function getWorkSkin(member) {
+    return state.profiles[member]?.skin || (member === 'andres' ? 'luffy' : 'chopper');
+  }
+  function getHomeSkin(member) {
+    return state.profiles[member]?.homeSkin || (member === 'andres' ? 'sonic' : 'amy');
+  }
 
   // ---------------- TIME & PERU SEASONS ----------------
   function getLimaNow() {
@@ -782,9 +878,13 @@
   }
   function pad2(n) { return String(n).padStart(2, '0'); }
   function toDateStr(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
-  function addDays(dateStr, delta) {
+  function parseLocalDateStr(dateStr) {
     const [y, m, d] = dateStr.split('-').map(Number);
-    const dt = new Date(y, m - 1, d + delta);
+    return new Date(y, m - 1, d);
+  }
+  function addDays(dateStr, delta) {
+    const dt = parseLocalDateStr(dateStr);
+    dt.setDate(dt.getDate() + delta);
     return toDateStr(dt);
   }
   function hhmmToMin(t) {
@@ -897,12 +997,12 @@
   }
 
   const MODE_META = {
-    working:        { label: 'Trabajando',       emoji: '🏥', cls: 'working' },
-    commuting_work: { label: 'Viajando al trab.',emoji: '🚗', cls: 'commuting' },
-    commuting_home: { label: 'Yendo a casa',     emoji: '🏡', cls: 'commuting' },
-    home:           { label: 'En casa',          emoji: '🛋️', cls: 'home' },
-    waking:         { label: 'Despertando',      emoji: '🥱', cls: 'home' },
-    sleeping:       { label: 'Durmiendo',        emoji: '💤', cls: 'sleeping' }
+    working:        { label: 'Trabajando',        emoji: '🏥', cls: 'working' },
+    commuting_work: { label: 'Viajando al trab.', emoji: '🚗', cls: 'commuting' },
+    commuting_home: { label: 'Yendo a casa',      emoji: '🏡', cls: 'commuting' },
+    home:           { label: 'En casa',           emoji: '🛋️', cls: 'home' },
+    waking:         { label: 'Despertando',       emoji: '🥱', cls: 'home' },
+    sleeping:       { label: 'Durmiendo',         emoji: '💤', cls: 'sleeping' }
   };
 
   // ---------------- WEATHER (Open-Meteo, 10 min cache) ----------------
@@ -982,7 +1082,6 @@
   function parseFirebaseConfigInput(raw) {
     let txt = raw.trim();
     if (!txt) return null;
-    // Extract object literal between first { and last }
     const s = txt.indexOf('{'), e = txt.lastIndexOf('}');
     if (s === -1 || e === -1) throw new Error('No se encontró un objeto { ... }');
     let body = txt.slice(s, e + 1)
@@ -1009,7 +1108,6 @@
   }
 
   async function initFirebase() {
-    // Unsubscribe prior listeners
     fbUnsubs.forEach(fn => { try { fn(); } catch {} });
     fbUnsubs = [];
     fbReady = false;
@@ -1052,7 +1150,6 @@
       }
 
       const famRef = fsMod.doc(fbDb, 'turnopixel_families', currentFamilyId);
-      // Verify/initialize family doc without overwriting existing remote data
       const snap = await fsMod.getDoc(famRef);
       if (!snap.exists()) {
         await fsMod.setDoc(famRef, {
@@ -1157,14 +1254,22 @@
     } catch (e) { handleFbError(e); }
   }
 
-  async function syncShiftUpsert(shift) {
+  async function syncShiftsBatchUpsert(shiftList) {
     saveLocalState();
-    if (!fbReady) return;
+    if (!fbReady || !shiftList.length) return;
     try {
-      await fbMod.setDoc(
-        fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId, 'shifts', shift.id),
-        shift
-      );
+      if (shiftList.length === 1) {
+        await fbMod.setDoc(
+          fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId, 'shifts', shiftList[0].id),
+          shiftList[0]
+        );
+      } else {
+        const batch = fbMod.writeBatch(fbDb);
+        shiftList.forEach(sh => {
+          batch.set(fbMod.doc(fbDb, 'turnopixel_families', currentFamilyId, 'shifts', sh.id), sh);
+        });
+        await batch.commit();
+      }
       markSynced();
     } catch (e) { handleFbError(e); }
   }
@@ -1210,7 +1315,7 @@
     zoro:    { hat: null,      band: '#22c55e', hair: '#16a34a', scrubs: '#0f766e', acc: '#38bdf8', badge: 'bandana' },
     shadow:  { hat: null,      band: '#ef4444', hair: '#0f172a', scrubs: '#334155', acc: '#f43f5e', badge: 'spikes' },
     chopper: { hat: '#f472b6', band: '#7dd3fc', hair: '#78350f', scrubs: '#0d9488', acc: '#f472b6', badge: 'antlers' },
-    amy:     { hat: null,      band: '#f43f5e', hair: '#ec4899', scrubs: '#be185d', acc: '#fda4af', badge: 'headband' },
+    amy:     { hat: null,      band: '#ef4444', hair: '#ec4899', scrubs: '#be185d', acc: '#fda4af', badge: 'headband' },
     nami:    { hat: null,      band: '#fb923c', hair: '#f97316', scrubs: '#0284c7', acc: '#fbbf24', badge: 'pony' },
     tails:   { hat: null,      band: '#f59e0b', hair: '#f59e0b', scrubs: '#0f766e', acc: '#fde047', badge: 'ears' }
   };
@@ -1253,14 +1358,12 @@
     px(0, 38, W, 34, c2);
     px(0, 72, W, 24, c3);
 
-    // Stars at night / sunset
     if (period === 'night' || period === 'sunset') {
       const stars = [[18,12],[42,8],[70,22],[98,10],[130,16],[164,9],[194,18],[212,28],[12,30],[146,32],[84,36]];
       stars.forEach(([sx, sy], i) => {
         if ((frame + i * 3) % 10 < 7) px(sx, sy, 2, 2, '#fef9c3');
       });
     }
-    // Sun or Moon
     if (period === 'night') {
       px(184, 16, 14, 14, '#fef08a');
       px(188, 14, 12, 12, c1);
@@ -1277,7 +1380,6 @@
       px(sx + 16, sy + 2, 2, 12, '#fef08a');
     }
 
-    // Clouds drifting slowly
     const cx = Math.floor((frame * 0.35) % 260) - 36;
     const cloudCol = period === 'night' ? '#334155' : (season === 'invierno' ? '#cbd5e1' : '#f8fafc');
     [[cx, 24], [(cx + 120) % 260 - 36, 18]].forEach(([x, y]) => {
@@ -1285,7 +1387,7 @@
       px(x + 4, y, 14, 4, cloudCol);
     });
 
-    // Lima hospital / palm skyline
+    // Distant skyline
     const bCol = period === 'night' ? '#0f172a' : (season === 'verano' ? '#0284c7' : '#475569');
     [[0,74,22],[22,64,20],[42,78,18],[156,72,22],[178,60,24],[202,75,22]].forEach(([bx,by,bw]) => {
       px(bx, by, bw, 96 - by, bCol);
@@ -1296,7 +1398,6 @@
         }
       }
     });
-    // Hospital crosses
     px(30, 67, 4, 8, '#fda4af'); px(28, 69, 8, 4, '#fda4af');
     px(188, 63, 4, 8, '#fda4af'); px(186, 65, 8, 4, '#fda4af');
 
@@ -1311,7 +1412,6 @@
     px(0, 94, W, 6, gTop);
     px(0, 100, W, 26, gBot);
 
-    // Season particles
     if (season === 'primavera') {
       for (let i = 0; i < 8; i++) {
         const fx = (i * 31 + frame * 0.8) % W;
@@ -1327,22 +1427,126 @@
     }
   }
 
-  function drawDoctor(x, y, skinKey, role, pose, frame) {
-    const sk = SKIN_COLORS[skinKey] || SKIN_COLORS.luffy;
+  function drawMiniHouse(x, period) {
+    px(x + 2, 58, 36, 36, '#fef3c7');
+    px(x - 1, 52, 42, 8, '#ef4444');
+    px(x + 4, 48, 32, 4, '#dc2626');
+    px(x + 15, 74, 10, 20, '#92400e');
+    const winCol = period === 'night' ? '#fde047' : '#7dd3fc';
+    px(x + 5, 65, 7, 7, winCol);
+    px(x + 28, 65, 7, 7, winCol);
+  }
+
+  function drawMiniClinic(x, period) {
+    px(x + 2, 54, 36, 40, period === 'night' ? '#cbd5e1' : '#f1f5f9');
+    px(x, 51, 40, 4, '#0284c7');
+    // Red hospital cross
+    px(x + 18, 56, 4, 10, '#f43f5e');
+    px(x + 15, 59, 10, 4, '#f43f5e');
+    // Glass entrance / windows
+    px(x + 6, 70, 8, 8, '#bae6fd');
+    px(x + 26, 70, 8, 8, '#bae6fd');
+    px(x + 15, 78, 10, 16, '#38bdf8');
+  }
+
+  function drawCasualOutfit(x, yy, skinKey, walk) {
+    const legH1 = walk ? 7 : 8;
+    const legH2 = walk ? 8 : 7;
+
+    if (skinKey === 'sonic') {
+      // Denim jeans + iconic red Sonic sneakers with white strap & gold buckle
+      px(x + 2, yy + 24, 5, legH1, '#1e3a8a');
+      px(x + 9, yy + 24, 5, legH2, '#1e3a8a');
+      px(x + 1, yy + 30, 6, 3, '#dc2626');
+      px(x + 9, yy + 30, 6, 3, '#dc2626');
+      px(x + 1, yy + 31, 6, 1, '#ffffff');
+      px(x + 9, yy + 31, 6, 1, '#ffffff');
+      px(x + 6, yy + 31, 1, 1, '#facc15');
+      px(x + 14, yy + 31, 1, 1, '#facc15');
+      // Blue sporty Sonic jacket/tee with cream chest panel
+      px(x, yy + 12, 16, 12, '#2563eb');
+      px(x + 1, yy + 12, 14, 2, '#3b82f6');
+      px(x + 5, yy + 13, 6, 8, '#fde68a');
+      px(x, yy + 23, 16, 1, '#1d4ed8');
+      px(x + 4, yy + 12, 1, 2, '#ef4444');
+      px(x + 11, yy + 12, 1, 2, '#ef4444');
+      // Sleeves + white wristbands + peach hands
+      px(x - 3, yy + 13, 3, 6, '#2563eb');
+      px(x + 16, yy + 13, 3, 6, '#2563eb');
+      px(x - 3, yy + 19, 3, 2, '#f8fafc');
+      px(x + 16, yy + 19, 3, 2, '#f8fafc');
+      px(x - 3, yy + 21, 3, 3, '#fed7aa');
+      px(x + 16, yy + 21, 3, 3, '#fed7aa');
+      return;
+    }
+
+    if (skinKey === 'amy') {
+      // Amy daily dress (coral-red with white collar, gold belt & white hem)
+      px(x + 3, yy + 26, 4, walk ? 3 : 4, '#fed7aa');
+      px(x + 9, yy + 26, 4, walk ? 4 : 3, '#fed7aa');
+      px(x + 3, yy + 28, 4, 2, '#f8fafc');
+      px(x + 9, yy + 28, 4, 2, '#f8fafc');
+      // Iconic Amy red boots with white vertical stripe
+      px(x + 2, yy + 30, 5, 3, '#be123c');
+      px(x + 9, yy + 30, 5, 3, '#be123c');
+      px(x + 4, yy + 30, 1, 3, '#ffffff');
+      px(x + 11, yy + 30, 1, 3, '#ffffff');
+      // Dress torso + white collar + gold belt + flared skirt
+      px(x + 1, yy + 12, 14, 8, '#e11d48');
+      px(x + 2, yy + 12, 12, 2, '#f8fafc');
+      px(x + 1, yy + 19, 14, 1, '#facc15');
+      px(x - 1, yy + 20, 18, 5, '#e11d48');
+      px(x - 1, yy + 25, 18, 2, '#f8fafc');
+      // Puff sleeves + arms + gold cuff
+      px(x - 3, yy + 13, 4, 4, '#e11d48');
+      px(x + 15, yy + 13, 4, 4, '#e11d48');
+      px(x - 3, yy + 17, 3, 4, '#fed7aa');
+      px(x + 16, yy + 17, 3, 4, '#fed7aa');
+      px(x - 3, yy + 19, 3, 1, '#facc15');
+      px(x + 16, yy + 19, 3, 1, '#facc15');
+      return;
+    }
+
+    // Other optional daily outfits
+    const palettes = {
+      luffy:   { top: '#ef4444', inner: '#fed7aa', trim: '#facc15', pants: '#1d4ed8', shoe: '#92400e', sleeve: '#ef4444' },
+      zoro:    { top: '#15803d', inner: '#166534', trim: '#b91c1c', pants: '#1e293b', shoe: '#0f172a', sleeve: '#15803d' },
+      shadow:  { top: '#1e293b', inner: '#334155', trim: '#e11d48', pants: '#0f172a', shoe: '#dc2626', sleeve: '#1e293b' },
+      chopper: { top: '#0ea5e9', inner: '#38bdf8', trim: '#f8fafc', pants: '#be123c', shoe: '#78350f', sleeve: '#0ea5e9' },
+      nami:    { top: '#0284c7', inner: '#f8fafc', trim: '#fbbf24', pants: '#1e40af', shoe: '#92400e', sleeve: '#fed7aa' },
+      tails:   { top: '#f97316', inner: '#f8fafc', trim: '#fb923c', pants: '#334155', shoe: '#ef4444', sleeve: '#f97316' }
+    };
+    const p = palettes[skinKey] || palettes.sonic;
+    px(x + 2, yy + 24, 5, legH1, p.pants);
+    px(x + 9, yy + 24, 5, legH2, p.pants);
+    px(x + 1, yy + 31, 6, 2, p.shoe);
+    px(x + 9, yy + 31, 6, 2, p.shoe);
+    px(x, yy + 12, 16, 12, p.top);
+    px(x + 5, yy + 13, 6, 8, p.inner);
+    px(x, yy + 22, 16, 2, p.trim);
+    px(x - 3, yy + 13, 3, 6, p.sleeve);
+    px(x + 16, yy + 13, 3, 6, p.sleeve);
+    px(x - 3, yy + 19, 3, 4, '#fed7aa');
+    px(x + 16, yy + 19, 3, 4, '#fed7aa');
+  }
+
+  function drawCharacter(x, y, workSkinKey, homeSkinKey, role, pose, frame) {
+    const isWorking = pose === 'working';
+    const activeSkinKey = isWorking ? workSkinKey : homeSkinKey;
+    const sk = SKIN_COLORS[activeSkinKey] || SKIN_COLORS[isWorking ? 'luffy' : 'sonic'];
     const bob = (pose === 'commuting_work' || pose === 'commuting_home')
       ? ((frame % 4) < 2 ? -2 : 0)
       : (pose === 'sleeping' ? 0 : ((frame % 16) < 8 ? 0 : -1));
     const yy = y + bob;
 
     if (pose === 'sleeping') {
-      // Cozy bed + sleeping face
       px(x - 10, y + 18, 38, 12, '#475569');
       px(x - 8, y + 14, 10, 6, '#f8fafc');
       px(x, y + 16, 26, 10, role === 'rad' ? '#38bdf8' : '#f472b6');
       px(x - 6, y + 10, 12, 10, '#fed7aa');
       px(x - 6, y + 8, 12, 4, sk.hair);
-      px(x - 3, y + 15, 4, 1, '#0f172a'); // closed eye
-      // Floating Zzz
+      if (activeSkinKey === 'amy') px(x - 6, y + 8, 12, 2, '#ef4444');
+      px(x - 3, y + 15, 4, 1, '#0f172a');
       const zy = y + 4 - (frame % 12);
       ctx.fillStyle = '#e0e7ff';
       ctx.font = 'bold 7px monospace';
@@ -1362,31 +1566,54 @@
       }
     }
 
-    // Legs
     const walk = (pose === 'commuting_work' || pose === 'commuting_home') && (frame % 4) < 2;
-    px(x + 2, yy + 24, 5, walk ? 7 : 8, sk.scrubs);
-    px(x + 9, yy + 24, 5, walk ? 8 : 7, sk.scrubs);
-    px(x + 1, yy + 31, 6, 2, '#1e293b');
-    px(x + 9, yy + 31, 6, 2, '#1e293b');
 
-    // Lab coat + scrubs
-    px(x, yy + 12, 16, 13, '#f8fafc');
-    px(x + 5, yy + 12, 6, 11, sk.scrubs);
-    // Arms
-    px(x - 3, yy + 13, 3, 9, '#f8fafc');
-    px(x + 16, yy + 13, 3, 9, '#f8fafc');
-    px(x - 3, yy + 21, 3, 3, '#fed7aa');
-    px(x + 16, yy + 21, 3, 3, '#fed7aa');
+    if (isWorking) {
+      // -------- MANDIL MÉDICO (en el trabajo) --------
+      px(x + 2, yy + 24, 5, walk ? 7 : 8, sk.scrubs);
+      px(x + 9, yy + 24, 5, walk ? 8 : 7, sk.scrubs);
+      px(x + 1, yy + 31, 6, 2, '#1e293b');
+      px(x + 9, yy + 31, 6, 2, '#1e293b');
+      // White lab coat + lapels + scrubs underneath
+      px(x, yy + 12, 16, 13, '#f8fafc');
+      px(x, yy + 12, 1, 13, '#cbd5e1');
+      px(x + 15, yy + 12, 1, 13, '#cbd5e1');
+      px(x + 5, yy + 12, 6, 10, sk.scrubs);
+      px(x + 4, yy + 12, 1, 4, '#cbd5e1');
+      px(x + 11, yy + 12, 1, 4, '#cbd5e1');
+      // Pocket + pen
+      px(x + 11, yy + 18, 3, 3, '#e2e8f0');
+      px(x + 12, yy + 16, 1, 2, '#0284c7');
+      // Arms (white lab coat sleeves)
+      px(x - 3, yy + 13, 3, 8, '#f8fafc');
+      px(x + 16, yy + 13, 3, 8, '#f8fafc');
+      px(x - 3, yy + 21, 3, 3, '#fed7aa');
+      px(x + 16, yy + 21, 3, 3, '#fed7aa');
+    } else {
+      // -------- ROPA DIARIA (en casa / fuera de turno) --------
+      drawCasualOutfit(x, yy, activeSkinKey, walk);
+    }
 
     // Head
     px(x + 1, yy, 14, 12, '#fed7aa');
     px(x + 1, yy - 2, 14, 5, sk.hair);
-    // Hair/hat accents
+
+    // Hair / hat accents
     if (sk.badge === 'straw') {
       px(x - 3, yy - 1, 22, 3, sk.hat);
       px(x + 1, yy - 5, 14, 4, sk.hat);
       px(x + 1, yy - 2, 14, 2, sk.band);
     } else if (sk.badge === 'spikes') {
+      // Sonic / Shadow ears + swept quills
+      px(x + 2, yy - 5, 3, 3, sk.hair);
+      px(x + 11, yy - 5, 3, 3, sk.hair);
+      if (activeSkinKey === 'sonic') {
+        px(x + 3, yy - 4, 1, 1, '#fed7aa');
+        px(x + 12, yy - 4, 1, 1, '#fed7aa');
+        px(x + 3, yy - 2, 10, 1, '#3b82f6');
+      } else {
+        px(x + 3, yy - 2, 10, 1, '#ef4444');
+      }
       px(x - 3, yy, 4, 4, sk.hair);
       px(x - 4, yy + 4, 4, 3, sk.hair);
       px(x + 15, yy, 4, 4, sk.hair);
@@ -1396,42 +1623,53 @@
       px(x - 3, yy - 8, 3, 4, '#78350f');
       px(x + 16, yy - 8, 3, 4, '#78350f');
     } else if (sk.badge === 'headband') {
+      // Amy pink bob hair + red headband
+      px(x - 1, yy + 2, 2, 10, sk.hair);
+      px(x + 15, yy + 2, 2, 10, sk.hair);
+      px(x + 5, yy - 4, 6, 2, '#f472b6');
       px(x + 1, yy - 2, 14, 2, sk.band);
     } else if (sk.badge === 'pony') {
       px(x + 14, yy + 2, 5, 8, sk.hair);
     } else if (sk.badge === 'ears') {
       px(x + 1, yy - 6, 4, 4, sk.hair);
       px(x + 11, yy - 6, 4, 4, sk.hair);
+    } else if (sk.badge === 'bandana') {
+      px(x + 1, yy - 2, 14, 2, sk.band);
     }
 
     // Eyes & smile
     if (pose === 'waking') {
       px(x + 4, yy + 6, 2, 1, '#0f172a');
       px(x + 10, yy + 6, 2, 1, '#0f172a');
-      px(x + 7, yy + 9, 3, 2, '#f43f5e'); // yawn
-      // Coffee mug
+      px(x + 7, yy + 9, 3, 2, '#f43f5e');
       px(x + 17, yy + 17, 5, 5, '#fef3c7');
       px(x + 19, yy + 13 - (frame % 4), 1, 3, '#f8fafc');
     } else {
       px(x + 4, yy + 5, 2, 3, '#0f172a');
       px(x + 10, yy + 5, 2, 3, '#0f172a');
+      if (activeSkinKey === 'sonic' || activeSkinKey === 'amy') {
+        px(x + 4, yy + 5, 1, 1, '#ffffff');
+        px(x + 10, yy + 5, 1, 1, '#ffffff');
+      }
       px(x + 6, yy + 9, 4, 1, '#be123c');
     }
 
-    // Role props
-    if (role === 'rad' && pose === 'working') {
-      // Glowing cyan chest X-ray tablet
-      px(x + 17, yy + 10, 12, 14, '#0f172a');
-      px(x + 18, yy + 11, 10, 12, '#38bdf8');
-      px(x + 22, yy + 13, 2, 8, '#e0f2fe');
-      px(x + 20, yy + 15, 6, 1, '#e0f2fe');
-      px(x + 20, yy + 18, 6, 1, '#e0f2fe');
-    } else if (role === 'ped') {
-      // Pink stethoscope
-      px(x + 4, yy + 12, 1, 6, '#f472b6');
-      px(x + 11, yy + 12, 1, 6, '#f472b6');
-      px(x + 5, yy + 17, 6, 1, '#f472b6');
-      if (pose === 'working') {
+    // Role props (solo cuando está trabajando con mandil médico)
+    if (isWorking) {
+      if (role === 'rad') {
+        // ID badge + glowing cyan chest X-ray tablet
+        px(x + 2, yy + 15, 2, 3, '#38bdf8');
+        px(x + 17, yy + 10, 12, 14, '#0f172a');
+        px(x + 18, yy + 11, 10, 12, '#38bdf8');
+        px(x + 22, yy + 13, 2, 8, '#e0f2fe');
+        px(x + 20, yy + 15, 6, 1, '#e0f2fe');
+        px(x + 20, yy + 18, 6, 1, '#e0f2fe');
+      } else if (role === 'ped') {
+        // Pink stethoscope around neck + floating heart
+        px(x + 4, yy + 12, 1, 6, '#f472b6');
+        px(x + 11, yy + 12, 1, 6, '#f472b6');
+        px(x + 5, yy + 17, 6, 1, '#f472b6');
+        px(x + 7, yy + 18, 2, 2, '#94a3b8');
         px(x - 10, yy + 11, 5, 4, '#fb7185');
         px(x - 9, yy + 15, 3, 2, '#fb7185');
       }
@@ -1474,6 +1712,20 @@
 
     const aRes = resolveMemberState('andres', now);
     const cRes = resolveMemberState('cinthya', now);
+    const aWork = getWorkSkin('andres'), aHome = getHomeSkin('andres');
+    const cWork = getWorkSkin('cinthya'), cHome = getHomeSkin('cinthya');
+
+    // Sync cards & summary automatically when a shift starts/ends or preview mode changes
+    const curStateKey = `${aRes.mode}|${aRes.site.id}|${cRes.mode}|${cRes.site.id}|${aRes.activeShift?.id || ''}|${cRes.activeShift?.id || ''}`;
+    if (lastAutoStateKey && curStateKey !== lastAutoStateKey) {
+      lastAutoStateKey = curStateKey;
+      renderPersonCards();
+      renderCoupleSummary();
+      if (pvA === 'auto' && pvC === 'auto') refreshAllWeather(false);
+    } else if (!lastAutoStateKey) {
+      lastAutoStateKey = curStateKey;
+    }
+
     const homeWx = getCachedWx(state.sites.find(s => s.isHome) || state.sites[0]);
     const wxKind = pvWeather === 'auto' ? (homeWx ? wmoInfo(homeWx.code).kind : (season === 'invierno' ? 'cloud' : 'clear')) : pvWeather;
 
@@ -1487,12 +1739,11 @@
 
     const banner = document.getElementById('specialBanner');
     if (special === 'anniv') {
-      // Hugging couple under golden arcade ring & floating hearts
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(112, 74, 34, 0, Math.PI * 2); ctx.stroke();
-      drawDoctor(95, 62, state.profiles.andres.skin, 'rad', 'home', animFrame);
-      drawDoctor(112, 62, state.profiles.cinthya.skin, 'ped', 'home', animFrame);
+      drawCharacter(95, 62, aWork, aHome, 'rad', 'home', animFrame);
+      drawCharacter(112, 62, cWork, cHome, 'ped', 'home', animFrame);
       drawHeart(108, 44 - (animFrame % 6), '#f43f5e');
       drawHeart(86, 52 - ((animFrame + 3) % 6), '#fb7185');
       drawHeart(130, 50 - ((animFrame + 1) % 6), '#f472b6');
@@ -1503,34 +1754,40 @@
       const who = special === 'bday_andres' ? 'Andrés' : 'Cinthya';
       const bdayDate = special === 'bday_andres' ? state.profiles.andres.birthday : state.profiles.cinthya.birthday;
       const age = yearsBetween(bdayDate, now);
-      // Confetti
       const cols = ['#fde047', '#f472b6', '#38bdf8', '#4ade80'];
       for (let i = 0; i < 16; i++) {
         px((i * 17 + animFrame) % 224, (i * 13 + animFrame * 1.4) % 95, 3, 3, cols[i % 4]);
       }
-      // Cake in center
       px(103, 82, 18, 12, '#fef3c7');
       px(103, 85, 18, 3, '#f472b6');
       px(111, 76, 2, 6, '#38bdf8');
       px(111, 73, 2, 3, (animFrame % 4) < 2 ? '#fde047' : '#fb923c');
-      drawDoctor(74, 62, state.profiles.andres.skin, 'rad', 'home', animFrame);
-      drawDoctor(132, 62, state.profiles.cinthya.skin, 'ped', 'home', animFrame);
+      drawCharacter(74, 62, aWork, aHome, 'rad', 'home', animFrame);
+      drawCharacter(132, 62, cWork, cHome, 'ped', 'home', animFrame);
       banner.textContent = `🎂 ¡Feliz Cumpleaños ${who}${age > 0 ? ' (' + age + ' años)' : ''}! 🎉`;
       banner.classList.add('show');
     } else {
       banner.classList.remove('show');
-      const bothHome = (aRes.mode === 'home' && cRes.mode === 'home');
-      if (bothHome) {
-        // Cozy house behind them
+      const aAtHome = aRes.mode === 'home' || aRes.mode === 'waking';
+      const cAtHome = cRes.mode === 'home' || cRes.mode === 'waking';
+      if (aAtHome && cAtHome) {
+        // Cozy Surco house behind them together in daily clothes (Sonic & Amy)
         px(78, 52, 68, 42, '#fef3c7');
         px(72, 46, 80, 10, '#ef4444');
         px(104, 70, 16, 24, '#92400e');
-        drawDoctor(84, 62, state.profiles.andres.skin, 'rad', aRes.mode, animFrame);
-        drawDoctor(124, 62, state.profiles.cinthya.skin, 'ped', cRes.mode, animFrame);
+        const winCol = period === 'night' ? '#fde047' : '#7dd3fc';
+        px(84, 62, 10, 8, winCol);
+        px(130, 62, 10, 8, winCol);
+        drawCharacter(84, 62, aWork, aHome, 'rad', aRes.mode, animFrame);
+        drawCharacter(124, 62, cWork, cHome, 'ped', cRes.mode, animFrame);
       } else {
-        drawDoctor(46, 62, state.profiles.andres.skin, 'rad', aRes.mode, animFrame);
-        drawDoctor(160, 62, state.profiles.cinthya.skin, 'ped', cRes.mode, animFrame);
-        // Divider dashed line if at different places
+        if (aAtHome) drawMiniHouse(34, period);
+        else if (aRes.mode === 'working') drawMiniClinic(34, period);
+        if (cAtHome) drawMiniHouse(148, period);
+        else if (cRes.mode === 'working') drawMiniClinic(148, period);
+
+        drawCharacter(46, 62, aWork, aHome, 'rad', aRes.mode, animFrame);
+        drawCharacter(160, 62, cWork, cHome, 'ped', cRes.mode, animFrame);
         if (aRes.site.id !== cRes.site.id) {
           for (let dy = 38; dy < 96; dy += 6) px(112, dy, 1, 3, 'rgba(255,255,255,0.28)');
         }
@@ -1575,6 +1832,12 @@
           : 'Sin turnos programados hoy';
       const stMode = state.status[member]?.mode || 'auto';
 
+      const outfitTxt = res.mode === 'working'
+        ? `🥼 Mandil médico (${SKIN_LABELS[getWorkSkin(member)] || 'Médico'})`
+        : res.mode === 'sleeping'
+          ? `💤 Descansando`
+          : `👕 Ropa diaria (${SKIN_LABELS[getHomeSkin(member)] || 'Casual'})`;
+
       const isMeTag = me === member ? ' <span style="font-size:0.65rem;color:#fbbf24;">(Tú)</span>' : '';
       return `
         <div class="person-card ${member}">
@@ -1588,6 +1851,7 @@
             <div>
               <div class="person-site">📍 ${escapeHtml(res.site.name)} <span class="muted">(${escapeHtml(res.site.district)})</span></div>
               <div class="person-shift">${escapeHtml(shiftLine)}</div>
+              <div class="outfit-note">${outfitTxt}</div>
             </div>
             <div class="wx-mini">
               <div class="wx-temp">${wx ? `${wInfo.icon} ${wx.temp}°` : '--°C'}</div>
@@ -1641,7 +1905,7 @@
     const a = resolveMemberState('andres', now);
     const c = resolveMemberState('cinthya', now);
     const el = document.getElementById('coupleSummaryText');
-    if (a.mode === 'home' && c.mode === 'home') {
+    if ((a.mode === 'home' || a.mode === 'waking') && (c.mode === 'home' || c.mode === 'waking')) {
       el.innerHTML = '💚 <strong>¡Ambos están en casa!</strong> Tiempo en familia en Santiago de Surco.';
     } else if (a.mode === 'commuting_home' || c.mode === 'commuting_home') {
       const who = a.mode === 'commuting_home' ? 'Andrés' : 'Cinthya';
@@ -1655,7 +1919,7 @@
   function renderCalendar() {
     const monthDate = new Date(calYear, calMonth, 1);
     document.getElementById('calMonthLbl').textContent = monthDate.toLocaleDateString('es-PE', { month: 'long', year: 'numeric' });
-    const firstDow = (monthDate.getDay() + 6) % 7; // Mon=0
+    const firstDow = (monthDate.getDay() + 6) % 7;
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
     const prevDays = new Date(calYear, calMonth, 0).getDate();
     const todayStr = toDateStr(getLimaNow());
@@ -1696,7 +1960,6 @@
       };
     });
 
-    // Monthly hour totals
     const prefix = `${calYear}-${pad2(calMonth + 1)}`;
     let minA = 0, minC = 0;
     state.shifts.filter(s => s.date.startsWith(prefix)).forEach(sh => {
@@ -1708,8 +1971,7 @@
   }
 
   function renderDayShifts() {
-    const [y, m, d] = selectedDate.split('-').map(Number);
-    const dt = new Date(y, m - 1, d);
+    const dt = parseLocalDateStr(selectedDate);
     document.getElementById('selectedDateLbl').textContent = dt.toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'long' });
     const list = state.shifts.filter(s => s.date === selectedDate).sort((a, b) => a.start.localeCompare(b.start));
     const el = document.getElementById('dayShiftsList');
@@ -1735,12 +1997,116 @@
     });
   }
 
+  function syncDowChipStyles() {
+    document.querySelectorAll('input[name="shCustomDow"]').forEach(el => {
+      const chip = el.closest('.dow-chip');
+      if (chip) chip.classList.toggle('checked', el.checked);
+    });
+  }
+
+  function getSelectedRepeatDates() {
+    const date = document.getElementById('shDate').value;
+    const repeat = document.getElementById('shRepeat').value;
+    if (!date) return [];
+    const dt = parseLocalDateStr(date);
+    const y = dt.getFullYear(), m = dt.getMonth(), d = dt.getDate();
+
+    if (repeat === 'none') return [date];
+
+    if (repeat === 'weekly_month') {
+      const out = [date];
+      const last = new Date(y, m + 1, 0).getDate();
+      for (let nd = d + 7; nd <= last; nd += 7) out.push(`${y}-${pad2(m + 1)}-${pad2(nd)}`);
+      return out;
+    }
+
+    if (repeat === 'weekdays_week') {
+      const out = [];
+      const mon = new Date(y, m, d - ((dt.getDay() + 6) % 7));
+      for (let i = 0; i < 5; i++) {
+        out.push(toDateStr(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
+      }
+      return out;
+    }
+
+    if (repeat === 'custom_days') {
+      const checked = [...document.querySelectorAll('input[name="shCustomDow"]:checked')].map(el => Number(el.value));
+      if (!checked.length) return [];
+      const dowSet = new Set(checked);
+      const scope = document.getElementById('shRepeatScope').value;
+      let startDt, endDt;
+
+      if (scope === 'week') {
+        startDt = new Date(y, m, d - ((dt.getDay() + 6) % 7));
+        endDt = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate() + 6);
+      } else if (scope === 'full_month') {
+        startDt = new Date(y, m, 1);
+        endDt = new Date(y, m + 1, 0);
+      } else if (scope === '4_weeks') {
+        startDt = new Date(y, m, d);
+        endDt = new Date(y, m, d + 27);
+      } else {
+        startDt = new Date(y, m, d);
+        endDt = new Date(y, m + 1, 0);
+      }
+
+      const out = [];
+      for (let cur = new Date(startDt); cur <= endDt; cur.setDate(cur.getDate() + 1)) {
+        if (dowSet.has(cur.getDay())) out.push(toDateStr(cur));
+      }
+      return out;
+    }
+
+    return [date];
+  }
+
+  function updateRepeatPreview() {
+    const previewEl = document.getElementById('repeatPreview');
+    if (document.getElementById('shRepeat').value !== 'custom_days') {
+      previewEl.textContent = '';
+      return;
+    }
+    const dates = getSelectedRepeatDates();
+    if (!dates.length) {
+      previewEl.textContent = 'Marca al menos un día de la semana.';
+      return;
+    }
+    const labels = dates.slice(0, 8).map(ds => {
+      const dt = parseLocalDateStr(ds);
+      return `${DOW_SHORT[dt.getDay()]} ${dt.getDate()}/${dt.getMonth() + 1}`;
+    });
+    const extra = dates.length > 8 ? ` … (+${dates.length - 8})` : '';
+    previewEl.textContent = `Se crearán ${dates.length} turno${dates.length === 1 ? '' : 's'}: ${labels.join(', ')}${extra}`;
+  }
+
+  function updateRepeatUI() {
+    const isCustom = document.getElementById('shRepeat').value === 'custom_days';
+    document.getElementById('customDaysWrap').style.display = isCustom ? 'block' : 'none';
+    if (isCustom) {
+      const checked = document.querySelectorAll('input[name="shCustomDow"]:checked');
+      if (checked.length === 0) {
+        const ds = document.getElementById('shDate').value;
+        if (ds) {
+          const dow = parseLocalDateStr(ds).getDay();
+          const box = document.querySelector(`input[name="shCustomDow"][value="${dow}"]`);
+          if (box) box.checked = true;
+        }
+      }
+      syncDowChipStyles();
+    }
+    updateRepeatPreview();
+  }
+
   function openShiftModal(shiftId = null) {
     const modal = document.getElementById('shiftModal');
     const siteSel = document.getElementById('shSite');
     siteSel.innerHTML = state.sites.filter(s => !s.isHome).concat(state.sites.filter(s => s.isHome)).map(s =>
       `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.district)})</option>`
     ).join('');
+    document.querySelectorAll('input[name="shCustomDow"]').forEach(el => { el.checked = false; });
+    syncDowChipStyles();
+    document.getElementById('shRepeatScope').value = 'rest_month';
+
     if (shiftId) {
       const sh = state.shifts.find(s => s.id === shiftId);
       if (!sh) return;
@@ -1752,6 +2118,7 @@
       document.getElementById('shStart').value = sh.start;
       document.getElementById('shEnd').value = sh.end;
       document.getElementById('shNote').value = sh.note || '';
+      document.getElementById('shRepeat').value = 'none';
       document.getElementById('repeatGroup').style.display = 'none';
       document.getElementById('deleteShiftBtn').style.display = 'inline-flex';
     } else {
@@ -1766,6 +2133,7 @@
       document.getElementById('repeatGroup').style.display = 'block';
       document.getElementById('deleteShiftBtn').style.display = 'none';
     }
+    updateRepeatUI();
     updateOvernightHint();
     modal.classList.add('open');
   }
@@ -1785,33 +2153,22 @@
     const start = document.getElementById('shStart').value;
     const end = document.getElementById('shEnd').value;
     const note = document.getElementById('shNote').value.trim();
-    const repeat = document.getElementById('shRepeat').value;
     if (!date || !start || !end) { toast('Completa fecha y horas'); return; }
 
-    const datesToSave = [date];
-    if (!id && repeat === 'weekly_month') {
-      const [y, m, d] = date.split('-').map(Number);
-      const last = new Date(y, m, 0).getDate();
-      for (let nd = d + 7; nd <= last; nd += 7) datesToSave.push(`${y}-${pad2(m)}-${pad2(nd)}`);
-    } else if (!id && repeat === 'weekdays_week') {
-      const [y, m, d] = date.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      const mon = new Date(y, m - 1, d - ((dt.getDay() + 6) % 7));
-      for (let i = 0; i < 5; i++) {
-        const nd = toDateStr(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
-        if (!datesToSave.includes(nd)) datesToSave.push(nd);
-      }
-    }
+    const datesToSave = id ? [date] : getSelectedRepeatDates();
+    if (!datesToSave.length) { toast('Marca al menos un día de la semana'); return; }
 
+    const toSync = [];
     for (const ds of datesToSave) {
       const shId = id && ds === date ? id : `sh_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const obj = { id: shId, memberId, date: ds, siteId, start, end, note, updatedAt: Date.now(), updatedBy: getMyMember() };
       const idx = state.shifts.findIndex(x => x.id === shId);
       if (idx >= 0) state.shifts[idx] = obj;
       else state.shifts.push(obj);
-      await syncShiftUpsert(obj);
+      toSync.push(obj);
     }
 
+    await syncShiftsBatchUpsert(toSync);
     document.getElementById('shiftModal').classList.remove('open');
     renderCalendar(); renderDayShifts(); renderPersonCards(); renderCoupleSummary();
     toast(datesToSave.length > 1 ? `✅ ${datesToSave.length} turnos guardados` : '✅ Turno guardado');
@@ -1877,8 +2234,10 @@
     const me = getMyMember();
     document.getElementById('meAndresBtn').classList.toggle('active', me === 'andres');
     document.getElementById('meCinthyaBtn').classList.toggle('active', me === 'cinthya');
-    document.getElementById('skinAndres').value = state.profiles.andres.skin || 'luffy';
-    document.getElementById('skinCinthya').value = state.profiles.cinthya.skin || 'chopper';
+    document.getElementById('skinAndres').value = getWorkSkin('andres');
+    document.getElementById('skinCinthya').value = getWorkSkin('cinthya');
+    document.getElementById('homeSkinAndres').value = getHomeSkin('andres');
+    document.getElementById('homeSkinCinthya').value = getHomeSkin('cinthya');
     document.getElementById('dateAnniv').value = state.anniversary || '2020-01-11';
     document.getElementById('dateBdayA').value = state.profiles.andres.birthday || '1989-11-17';
     document.getElementById('dateBdayC').value = state.profiles.cinthya.birthday || '1990-05-10';
@@ -1989,6 +2348,16 @@
   });
   document.getElementById('shStart').oninput = updateOvernightHint;
   document.getElementById('shEnd').oninput = updateOvernightHint;
+  document.getElementById('shDate').onchange = updateRepeatPreview;
+  document.getElementById('shRepeat').onchange = updateRepeatUI;
+  document.getElementById('shRepeatScope').onchange = updateRepeatPreview;
+  document.querySelectorAll('input[name="shCustomDow"]').forEach(el => {
+    el.onchange = () => {
+      syncDowChipStyles();
+      updateRepeatPreview();
+    };
+  });
+
   document.getElementById('saveShiftBtn').onclick = saveShiftFromModal;
   document.getElementById('deleteShiftBtn').onclick = async () => {
     const id = document.getElementById('shId').value;
@@ -2038,8 +2407,22 @@
 
   document.getElementById('meAndresBtn').onclick = () => setMyMember('andres');
   document.getElementById('meCinthyaBtn').onclick = () => setMyMember('cinthya');
-  document.getElementById('skinAndres').onchange = (e) => { state.profiles.andres.skin = e.target.value; syncFamilyMeta(); };
-  document.getElementById('skinCinthya').onchange = (e) => { state.profiles.cinthya.skin = e.target.value; syncFamilyMeta(); };
+  document.getElementById('skinAndres').onchange = (e) => {
+    state.profiles.andres.skin = e.target.value;
+    renderPersonCards(); renderHeroScene(); syncFamilyMeta();
+  };
+  document.getElementById('skinCinthya').onchange = (e) => {
+    state.profiles.cinthya.skin = e.target.value;
+    renderPersonCards(); renderHeroScene(); syncFamilyMeta();
+  };
+  document.getElementById('homeSkinAndres').onchange = (e) => {
+    state.profiles.andres.homeSkin = e.target.value;
+    renderPersonCards(); renderHeroScene(); syncFamilyMeta();
+  };
+  document.getElementById('homeSkinCinthya').onchange = (e) => {
+    state.profiles.cinthya.homeSkin = e.target.value;
+    renderPersonCards(); renderHeroScene(); syncFamilyMeta();
+  };
   document.getElementById('saveDatesBtn').onclick = () => {
     state.anniversary = document.getElementById('dateAnniv').value;
     state.profiles.andres.birthday = document.getElementById('dateBdayA').value;
