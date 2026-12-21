@@ -544,17 +544,27 @@
           </select>
         </div>
       </div>
-      <div class="fgroup" style="margin-bottom:6px;">
-        <label>Traslado automático en carro (antes/después de turno)</label>
-        <select id="cfgCommuteMin">
-          <option value="0">Desactivado (solo manual)</option>
-          <option value="15">15 minutos antes y después</option>
-          <option value="30">30 minutos antes y después</option>
-          <option value="45">45 minutos antes y después</option>
-          <option value="60">60 minutos antes y después</option>
-        </select>
+      <div class="frow fgroup" style="margin-bottom:6px;">
+        <div>
+          <label>Cálculo de traslado en carro</label>
+          <select id="cfgSmartCommute">
+            <option value="auto_rush">Por sede/par + hora punta Lima</option>
+            <option value="auto_base">Por sede/par (base mañana fija)</option>
+            <option value="fixed">Solo minutos globales (clásico)</option>
+          </select>
+        </div>
+        <div>
+          <label>Tiempo global / respaldo</label>
+          <select id="cfgCommuteMin">
+            <option value="0">Desactivado (solo manual)</option>
+            <option value="15">15 min (respaldo)</option>
+            <option value="30">30 min (respaldo)</option>
+            <option value="45">45 min (respaldo)</option>
+            <option value="60">60 min (respaldo)</option>
+          </select>
+        </div>
       </div>
-      <div class="muted">En modo <strong>Auto</strong>, el cambio a carro (blanco para Andrés y azul oscuro para Cinthya) se activa solo antes de ir al trabajo, entre dos turnos de sedes distintas (pausa ≤ 90 min) y al volver a casa.</div>
+      <div class="muted">En modo <strong>Auto</strong>, el carro (blanco para Andrés y azul oscuro para Cinthya) calcula el tiempo real estimado según la sede o par de sedes (y hora punta en Lima), usando tu ajuste manual en <strong>Sedes → ✎</strong> si definiste uno.</div>
     </div>
 
     <div class="card" id="firebaseSettingsCard">
@@ -743,6 +753,10 @@
       <div><label>Latitud</label><input type="number" step="0.0001" id="stLat" /></div>
       <div><label>Longitud</label><input type="number" step="0.0001" id="stLon" /></div>
     </div>
+    <div class="fgroup" id="stCommuteWrap">
+      <label>Tiempo manual casa ↔ sede en min (opcional; vacío = automático)</label>
+      <input type="number" min="1" max="180" step="1" id="stCommute" placeholder="Automático (matriz Lima / distancia)" />
+    </div>
     <div class="btn-row">
       <button class="btn btn-primary" id="saveSiteBtn">Guardar sede</button>
       <button class="btn btn-danger btn-sm" id="deleteSiteBtn" style="display:none;">Eliminar</button>
@@ -777,6 +791,7 @@
     { name: 'La Victoria', lat: -12.0652, lon: -77.0176 },
     { name: 'Cercado de Lima', lat: -12.0464, lon: -77.0428 },
     { name: 'Breña', lat: -12.0575, lon: -77.0537 },
+    { name: 'Ate · Salamanca', lat: -12.0786, lon: -76.9826 },
     { name: 'Ate', lat: -12.0266, lon: -76.9182 },
     { name: 'Santa Anita', lat: -12.0454, lon: -76.9718 },
     { name: 'Los Olivos', lat: -11.9721, lon: -77.0706 },
@@ -834,6 +849,7 @@
       },
       anniversary: '2020-01-11',
       commuteMin: 30,
+      smartCommute: 'auto_rush',
       sites: JSON.parse(JSON.stringify(DEFAULT_SITES)),
       shifts: [],
       status: {
@@ -854,6 +870,7 @@
         ...base,
         ...parsed,
         commuteMin: typeof parsed.commuteMin === 'number' ? parsed.commuteMin : base.commuteMin,
+        smartCommute: ['auto_rush', 'auto_base', 'fixed'].includes(parsed.smartCommute) ? parsed.smartCommute : base.smartCommute,
         profiles: {
           andres: { ...base.profiles.andres, ...(parsed.profiles?.andres || {}) },
           cinthya: { ...base.profiles.cinthya, ...(parsed.profiles?.cinthya || {}) }
@@ -993,6 +1010,182 @@
     return state.sites.find(s => s.id === siteId)?.name || fallback;
   }
 
+  // ---------------- MATRIZ DE TRASLADOS (LIMA) ----------------
+  // Minutos base (mañana normal, ~14.7 km/h) desde Casa (Surco) y entre sedes.
+  const COMMUTE_MATRIX = {
+    home: {
+      mediclin: 20,
+      casimiro: 30,
+      ricardo_palma: 40,
+      liga: 48,
+      sabogal: 60,
+      essalud_molina: 20,
+      internacional: 25,
+      hipolito: 40
+    },
+    casimiro: {
+      ricardo_palma: 23,
+      mediclin: 30,
+      liga: 30,
+      sabogal: 53
+    },
+    mediclin: {
+      liga: 40,
+      ricardo_palma: 43,
+      sabogal: 58
+    },
+    ricardo_palma: {
+      liga: 48,
+      sabogal: 63
+    },
+    liga: {
+      sabogal: 30
+    }
+  };
+
+  function normalizeSiteText(s) {
+    return String(s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
+  }
+
+  function resolveRouteKey(site) {
+    if (!site) return null;
+    if (site.isHome) return 'home';
+    const name = normalizeSiteText(site.name);
+    const addr = normalizeSiteText(site.address);
+    const dist = normalizeSiteText(site.district);
+    const id = normalizeSiteText(site.id);
+    const txt = `${name} ${addr}`;
+
+    if (id === 'home' || /\bcasa\b/.test(name)) return 'home';
+    if (txt.includes('mediclin') || txt.includes('salamanca') || dist.includes('salamanca')) return 'mediclin';
+    if (txt.includes('ricardo palma') || txt.includes('plaza lima sur')) return 'ricardo_palma';
+    if (txt.includes('liga') && txt.includes('cancer')) return 'liga';
+    if (txt.includes('casimiro') || txt.includes('ulloa')) return 'casimiro';
+    if (txt.includes('sabogal')) return 'sabogal';
+    if (txt.includes('hipolito') || txt.includes('unanue')) return 'hipolito';
+    if (txt.includes('internacional')) return 'internacional';
+    if (txt.includes('alcantara') || (txt.includes('essalud') && txt.includes('molina'))) return 'essalud_molina';
+
+    // Respaldo por distrito (si se edita solo el nombre)
+    if (dist.includes('chorrillos')) return 'ricardo_palma';
+    if (dist.includes('pueblo libre')) return 'liga';
+    if (dist.includes('miraflores')) return 'casimiro';
+    if (dist.includes('callao') || dist.includes('bellavista')) return 'sabogal';
+    if (dist.includes('el agustino')) return 'hipolito';
+    if (dist.includes('san borja')) return 'internacional';
+    if (dist.includes('la molina')) return 'essalud_molina';
+    return null;
+  }
+
+  function lookupMatrixBaseMin(keyA, keyB) {
+    if (!keyA || !keyB) return null;
+    if (keyA === keyB) return 0;
+    if (COMMUTE_MATRIX[keyA]?.[keyB] != null) return COMMUTE_MATRIX[keyA][keyB];
+    if (COMMUTE_MATRIX[keyB]?.[keyA] != null) return COMMUTE_MATRIX[keyB][keyA];
+    return null;
+  }
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const toRad = d => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function estimateByCoordsBaseMin(siteA, siteB) {
+    if (
+      typeof siteA?.lat !== 'number' || typeof siteA?.lon !== 'number' ||
+      typeof siteB?.lat !== 'number' || typeof siteB?.lon !== 'number' ||
+      isNaN(siteA.lat) || isNaN(siteA.lon) || isNaN(siteB.lat) || isNaN(siteB.lon)
+    ) return null;
+    const straightKm = haversineKm(siteA.lat, siteA.lon, siteB.lat, siteB.lon);
+    if (straightKm < 0.3) return 10;
+    // Factor urbano 1.3x / velocidad promedio mañana Lima 14.74 km/h
+    const roadKm = straightKm * 1.3;
+    const mins = (roadKm / 14.74) * 60;
+    return Math.max(10, Math.min(120, Math.round(mins)));
+  }
+
+  function getTrafficMultiplier(refDate) {
+    const dt = refDate instanceof Date ? refDate : getLimaNow();
+    const dow = dt.getDay(); // 0=Dom, 1..5=Lun-Vie, 6=Sáb
+    const h = dt.getHours() + dt.getMinutes() / 60;
+    if (dow === 0) {
+      return (h >= 12 && h < 20) ? 0.78 : 0.72;
+    }
+    if (dow === 6) {
+      if ((h >= 9 && h < 14) || (h >= 17 && h < 20.5)) return 1.0;
+      if (h >= 21 || h < 7) return 0.72;
+      return 0.85;
+    }
+    if (h >= 17.5 && h < 20.5) return 1.38; // Hora punta tarde
+    if (h >= 7 && h < 9.5) return 1.05;     // Hora punta mañana
+    if (h >= 21.5 || h < 6) return 0.72;    // Noche / madrugada fluida
+    if (h >= 9.5 && h < 17.5) return 0.98;  // Día normal
+    return 0.85;                            // Transición (6–7, 20:30–21:30)
+  }
+
+  function getTrafficLabel(refDate) {
+    const m = getTrafficMultiplier(refDate);
+    if (m >= 1.25) return 'hora punta';
+    if (m <= 0.78) return 'valle';
+    return '';
+  }
+
+  function hasCustomCommute(site) {
+    return Boolean(site && !site.isHome && typeof site.commuteMin === 'number' && site.commuteMin > 0);
+  }
+
+  function getRouteCommuteInfo(fromSite, toSite, refDate) {
+    const fallback = typeof state.commuteMin === 'number' ? state.commuteMin : 30;
+    const mode = state.smartCommute || 'auto_rush';
+    if (fallback <= 0 || !fromSite || !toSite || fromSite.id === toSite.id) {
+      return { minutes: 0, source: 'off', label: '' };
+    }
+    if (mode === 'fixed') {
+      return { minutes: fallback, source: 'fixed', label: '' };
+    }
+
+    const oneIsHome = Boolean(fromSite.isHome !== toSite.isHome);
+    const other = fromSite.isHome ? toSite : (toSite.isHome ? fromSite : null);
+    if (oneIsHome && hasCustomCommute(other)) {
+      return { minutes: Math.round(other.commuteMin), source: 'manual', label: 'manual' };
+    }
+
+    const kA = resolveRouteKey(fromSite);
+    const kB = resolveRouteKey(toSite);
+    let base = lookupMatrixBaseMin(kA, kB);
+    let source = 'matrix';
+    if (base == null) {
+      base = estimateByCoordsBaseMin(fromSite, toSite);
+      source = base != null ? 'distance' : 'fallback';
+    }
+    if (base == null) {
+      return { minutes: fallback, source: 'fallback', label: '' };
+    }
+
+    const mult = mode === 'auto_rush' ? getTrafficMultiplier(refDate) : 1.0;
+    const minutes = Math.max(10, Math.min(120, Math.round(base * mult)));
+    const label = mode === 'auto_rush' ? getTrafficLabel(refDate) : '';
+    return { minutes, source, label };
+  }
+
+  function getRouteCommuteMin(fromSite, toSite, refDate) {
+    return getRouteCommuteInfo(fromSite, toSite, refDate).minutes;
+  }
+
+  function getSiteCommuteMin(site, refDate) {
+    const homeSite = state.sites.find(s => s.isHome) || state.sites[0];
+    return getRouteCommuteMin(homeSite, site, refDate);
+  }
+
   function resolveMemberState(member, now) {
     const pvSel = document.getElementById(member === 'andres' ? 'pvAndres' : 'pvCinthya').value;
     const st = state.status[member] || { mode: 'auto', siteId: 'home' };
@@ -1019,28 +1212,47 @@
         const gapNext = next ? (next.sAbs - curAbs) : Infinity;
         const totalGap = (prev && next) ? (next.sAbs - prev.eAbs) : Infinity;
         const sameSiteShortGap = Boolean(prev && next && prev.shift.siteId === next.shift.siteId && totalGap <= 90);
-        const diffSiteShortGap = Boolean(prev && next && prev.shift.siteId !== next.shift.siteId && totalGap <= 90);
+
+        const prevSite = prev ? (state.sites.find(s => s.id === prev.shift.siteId) || homeSite) : null;
+        const nextSite = next ? (state.sites.find(s => s.id === next.shift.siteId) || homeSite) : null;
+        const dateAtAbs = (absMin) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, absMin);
+
+        const pairInfo = (prev && next && prev.shift.siteId !== next.shift.siteId)
+          ? getRouteCommuteInfo(prevSite, nextSite, dateAtAbs(prev.eAbs))
+          : { minutes: 0, source: 'off', label: '' };
+        const toWorkInfo = next
+          ? getRouteCommuteInfo(homeSite, nextSite, dateAtAbs(next.sAbs))
+          : { minutes: 0, source: 'off', label: '' };
+        const toHomeInfo = prev
+          ? getRouteCommuteInfo(prevSite, homeSite, dateAtAbs(prev.eAbs))
+          : { minutes: 0, source: 'off', label: '' };
+
+        const diffSiteShortGap = Boolean(
+          prev && next && prev.shift.siteId !== next.shift.siteId &&
+          totalGap <= Math.max(90, pairInfo.minutes)
+        );
+        const fmtTag = (info) => info.label ? ` · ${info.label}` : '';
 
         if (commuteMin > 0 && diffSiteShortGap) {
-          // De trabajo en trabajo (sedes distintas, pausa <= 90 min)
+          // De trabajo en trabajo (sedes distintas, pausa <= max(90, ruta))
           mode = 'commuting_work';
           siteId = next.shift.siteId;
-          commuteNote = `De ${getSiteNameById(prev.shift.siteId)} → ${getSiteNameById(next.shift.siteId)} (${next.shift.start})`;
+          commuteNote = `De ${getSiteNameById(prev.shift.siteId)} → ${getSiteNameById(next.shift.siteId)} (~${pairInfo.minutes} min${fmtTag(pairInfo)} · ${next.shift.start})`;
         } else if (sameSiteShortGap) {
           // Pausa corta en la misma sede: sin sacar el carro
           mode = 'working';
           siteId = prev.shift.siteId;
           commuteNote = `Pausa en sede · sigue turno ${next.shift.start}`;
-        } else if (commuteMin > 0 && next && gapNext <= commuteMin) {
+        } else if (commuteMin > 0 && next && toWorkInfo.minutes > 0 && gapNext <= toWorkInfo.minutes) {
           // De casa al trabajo (antes del turno)
           mode = 'commuting_work';
           siteId = next.shift.siteId;
-          commuteNote = `Camino a turno ${next.shift.start} · en ${gapNext} min`;
-        } else if (commuteMin > 0 && prev && gapPrev < commuteMin) {
+          commuteNote = `Camino a turno ${next.shift.start} · en ${gapNext} min (~${toWorkInfo.minutes} min${fmtTag(toWorkInfo)})`;
+        } else if (commuteMin > 0 && prev && toHomeInfo.minutes > 0 && gapPrev < toHomeInfo.minutes) {
           // De trabajo a casa (después del turno)
           mode = 'commuting_home';
           siteId = homeSite.id;
-          commuteNote = `Volviendo de ${getSiteNameById(prev.shift.siteId)} (salió ${prev.shift.end})`;
+          commuteNote = `Volviendo de ${getSiteNameById(prev.shift.siteId)} (salió ${prev.shift.end} · ~${toHomeInfo.minutes} min${fmtTag(toHomeInfo)})`;
         } else {
           const h = now.getHours() + now.getMinutes() / 60;
           if (h >= 6 && h < 8.5) mode = 'waking';
@@ -1222,6 +1434,7 @@
           profiles: state.profiles,
           anniversary: state.anniversary,
           commuteMin: state.commuteMin,
+          smartCommute: state.smartCommute || 'auto_rush',
           sites: state.sites,
           pin: cfgBundle.pin || '',
           updatedAt: Date.now()
@@ -1240,6 +1453,7 @@
         }
         if (data.anniversary) state.anniversary = data.anniversary;
         if (typeof data.commuteMin === 'number') state.commuteMin = data.commuteMin;
+        if (['auto_rush', 'auto_base', 'fixed'].includes(data.smartCommute)) state.smartCommute = data.smartCommute;
         if (Array.isArray(data.sites) && data.sites.length) state.sites = data.sites;
         markSynced();
         saveLocalState();
@@ -1304,6 +1518,7 @@
         profiles: state.profiles,
         anniversary: state.anniversary,
         commuteMin: state.commuteMin,
+        smartCommute: state.smartCommute || 'auto_rush',
         sites: state.sites,
         updatedAt: Date.now()
       }, { merge: true });
@@ -1360,6 +1575,7 @@
         profiles: state.profiles,
         anniversary: state.anniversary,
         commuteMin: state.commuteMin,
+        smartCommute: state.smartCommute || 'auto_rush',
         sites: state.sites,
         updatedAt: Date.now()
       }, { merge: true });
@@ -2358,14 +2574,31 @@
   // ---------------- SITES ----------------
   function renderSitesList() {
     const el = document.getElementById('sitesList');
+    const homeSite = state.sites.find(x => x.isHome) || state.sites[0];
+    const now = getLimaNow();
     el.innerHTML = state.sites.map(s => {
       const wx = getCachedWx(s);
       const wi = wx ? wmoInfo(wx.code) : null;
+      let commuteBadge = '';
+      if (!s.isHome) {
+        const info = getRouteCommuteInfo(homeSite, s, now);
+        if (info.minutes === 0) {
+          commuteBadge = `<div class="muted" style="font-size:0.68rem;margin-top:2px;">🚗 Traslado auto desactivado</div>`;
+        } else {
+          const srcTxt = info.source === 'manual' ? 'manual'
+            : info.source === 'fixed' ? 'global'
+            : info.source === 'distance' ? 'dist.'
+            : (info.label ? info.label : 'auto');
+          const prefix = info.source === 'manual' || info.source === 'fixed' ? '' : '~';
+          commuteBadge = `<div class="muted" style="font-size:0.68rem;color:#7dd3fc;margin-top:2px;">🚗 ${prefix}${info.minutes} min de casa (${srcTxt})</div>`;
+        }
+      }
       return `
         <div class="site-item">
           <div>
             <div style="font-weight:800;font-size:0.86rem;">${s.isHome ? '🏡 ' : '🏥 '}${escapeHtml(s.name)}</div>
             <div class="muted">${escapeHtml(s.district)}${s.address ? ' · ' + escapeHtml(s.address) : ''}</div>
+            ${commuteBadge}
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <div style="text-align:right;font-size:0.78rem;">
@@ -2395,6 +2628,8 @@
       document.getElementById('stAddr').value = s.address || '';
       document.getElementById('stLat').value = s.lat;
       document.getElementById('stLon').value = s.lon;
+      document.getElementById('stCommute').value = hasCustomCommute(s) ? String(s.commuteMin) : '';
+      document.getElementById('stCommuteWrap').style.display = s.isHome ? 'none' : 'block';
       document.getElementById('deleteSiteBtn').style.display = s.isHome ? 'none' : 'inline-flex';
     } else {
       document.getElementById('siteModalTitle').textContent = 'Nueva sede';
@@ -2405,6 +2640,8 @@
       document.getElementById('stDistrict').value = def.name;
       document.getElementById('stLat').value = def.lat;
       document.getElementById('stLon').value = def.lon;
+      document.getElementById('stCommute').value = '';
+      document.getElementById('stCommuteWrap').style.display = 'block';
       document.getElementById('deleteSiteBtn').style.display = 'none';
     }
     document.getElementById('siteModal').classList.add('open');
@@ -2419,6 +2656,7 @@
     document.getElementById('skinCinthya').value = getWorkSkin('cinthya');
     document.getElementById('homeSkinAndres').value = getHomeSkin('andres');
     document.getElementById('homeSkinCinthya').value = getHomeSkin('cinthya');
+    document.getElementById('cfgSmartCommute').value = state.smartCommute || 'auto_rush';
     document.getElementById('cfgCommuteMin').value = String(typeof state.commuteMin === 'number' ? state.commuteMin : 30);
     document.getElementById('dateAnniv').value = state.anniversary || '2020-01-11';
     document.getElementById('dateBdayA').value = state.profiles.andres.birthday || '1989-11-17';
@@ -2568,11 +2806,18 @@
     const address = document.getElementById('stAddr').value.trim();
     const lat = parseFloat(document.getElementById('stLat').value);
     const lon = parseFloat(document.getElementById('stLon').value);
+    const rawCommute = document.getElementById('stCommute').value.trim();
+    const customCommute = rawCommute === '' ? null : Math.max(1, Math.min(180, Math.round(Number(rawCommute))));
     if (!name || isNaN(lat) || isNaN(lon)) { toast('Completa nombre y coordenadas'); return; }
     const existing = state.sites.find(s => s.id === id);
     const obj = { id, name, district, address, lat, lon, isHome: existing?.isHome || false };
-    if (existing) Object.assign(existing, obj);
-    else state.sites.push(obj);
+    if (!obj.isHome && customCommute && !isNaN(customCommute)) obj.commuteMin = customCommute;
+    if (existing) {
+      Object.assign(existing, obj);
+      if (!obj.commuteMin) delete existing.commuteMin;
+    } else {
+      state.sites.push(obj);
+    }
     await syncFamilyMeta();
     document.getElementById('siteModal').classList.remove('open');
     refreshAllWeather(true);
@@ -2605,10 +2850,20 @@
     state.profiles.cinthya.homeSkin = e.target.value;
     renderPersonCards(); renderHeroScene(); syncFamilyMeta();
   };
+  document.getElementById('cfgSmartCommute').onchange = (e) => {
+    state.smartCommute = e.target.value;
+    renderPersonCards(); renderCoupleSummary(); renderSitesList(); renderHeroScene(); syncFamilyMeta();
+    const msg = {
+      auto_rush: 'Traslado por sede/par + hora punta Lima',
+      auto_base: 'Traslado por sede/par (base mañana)',
+      fixed: `Traslado fijo global: ${state.commuteMin} min`
+    }[state.smartCommute] || 'Cálculo actualizado';
+    toast(msg);
+  };
   document.getElementById('cfgCommuteMin').onchange = (e) => {
     state.commuteMin = Number(e.target.value);
-    renderPersonCards(); renderCoupleSummary(); renderHeroScene(); syncFamilyMeta();
-    toast(state.commuteMin > 0 ? `Traslado automático: ${state.commuteMin} min` : 'Traslado automático desactivado');
+    renderPersonCards(); renderCoupleSummary(); renderSitesList(); renderHeroScene(); syncFamilyMeta();
+    toast(state.commuteMin > 0 ? `Respaldo de traslado: ${state.commuteMin} min` : 'Traslado automático desactivado');
   };
   document.getElementById('saveDatesBtn').onclick = () => {
     state.anniversary = document.getElementById('dateAnniv').value;
